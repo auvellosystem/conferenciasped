@@ -1,0 +1,102 @@
+/* Auvello Fiscal · Identidade visual */
+:root{--ink:#1d1913;--muted:#685f52;--night:#100f0d;--gold:#edc783;--champagne:#fff1d0;--bronze:#805419;--paper:#f6f4ef;--accent:linear-gradient(115deg,#d5a259,#f8d996 55%,#dfac61)}
+body{--blue:var(--bronze);--edge:#e3dccf;background:var(--paper);color:var(--ink);accent-color:var(--bronze)}
+::selection{background:#f2ce8b;color:#15120b}
+p,small,.empty{color:var(--muted)}
+h1,h2{color:var(--ink)}h1{font-weight:670}
+header h1:before,#home h1:before{content:"";display:block;width:36px;height:3px;border-radius:3px;margin-bottom:13px;background:linear-gradient(90deg,#946224,#e0b05a)}
+a:focus-visible,button:focus-visible,input:focus,textarea:focus,select:focus,.brackets:focus-within,summary:focus-visible{outline:3px solid #c391415c;outline-offset:2px;border-color:#a87730}
+button,input,select,textarea,.brackets{border-color:#d9d0c0;color:var(--ink)}
+button{color:#684213;transition:background-color .15s,border-color .15s,box-shadow .15s}
+button:hover{border-color:#bf9248;background:#fff7e7}
+button.primary,.welcome a{background:var(--accent);border:1px solid #c38a38;color:#201609;box-shadow:0 2px 4px #76511f18;font-weight:700}
+button.primary:enabled:hover,.welcome a:hover{background:linear-gradient(115deg,#e8b76d,#ffe5b1,#eabc70);border-color:#ac7226;box-shadow:0 3px 10px #a5753026}
+button:disabled{box-shadow:none}
+section,details,#stats>div{box-shadow:0 3px 14px #4a321007;background:#fffefa}
+summary::marker{color:var(--bronze)}
+h2 span,.pill,#outTotals div,#pdfDrop>i,#devCounts,#groupPanel{background:#f7edd8;color:#754c13;border-color:#dfc694}
+#stats>div,#outTotals div,.brackets{color:var(--muted)}
+#stats strong,#outTotals strong,.brackets input,#legend button{color:var(--ink)}
+#stats>div{border-top:3px solid #c59852}
+#data,#pdfDrop,#servicePanel,#records article{background:#fbf9f4;border-color:#ded5c4}
+#pdfDrop{border-color:#b99a66}
+#pdfDrop.over{background:#ffedc6;border-color:#966721}
+#sql,#devDialog #devSQL,#post #postSQL{background:#151412;color:#ffedc8;border-color:#51422b}
+#legend button:hover{border-bottom-color:var(--ink)}
+.movement{background:#f3eee5;border-color:#ded4c3}
+.movement button{color:#61533c}
+.movement button:hover{background:#e9ddc7}
+.movement button[aria-pressed=true]{background:var(--night);color:var(--gold);box-shadow:0 2px 4px #27160020}
+article,.outscroll td,.outscroll th,#groupList p,#serviceList p,#groupItems p{border-color:var(--edge)}
+#shade,dialog::backdrop{background:#0b0906a8}
+dialog{background:#fffefa;color:var(--ink);box-shadow:0 24px 80px #120d0759;border:1px solid #d4b77f}
+#devState,#post header small{color:var(--bronze)}
+#post{border-color:#c39650;background:#fffefa;color:var(--ink)}
+#post .step,#post textarea,#post .gridPost,#post details,#post td,#post th{border-color:var(--edge);color:var(--ink)}
+#post .step{background:#f9f6ef}
+#post h3,#post th,.outscroll th,#postVerdict:not(.pass):not(.fail):not(.warn){background:#f4ecdc;color:#634317}
+#post tr.dif td{color:#8f211c}
+#post #postVerdict.pass{color:#095940}#post #postVerdict.fail{color:#8c2525}#post #postVerdict.warn{color:#764100}
+/* Navegação */
+#side{background:linear-gradient(165deg,#080808 15%,#191611 75%,#100f0d);border-right:1px solid #423523;color:#fff6e0;padding-top:20px}
+#side>*{flex-shrink:0}
+.logo{justify-content:center;padding:0}
+.logo img,.welcome img{height:auto;max-width:100%;display:block;clip-path:circle(44.85% at 49.7% 47.7%)}
+#side .logo img{width:clamp(120px,21vh,178px)}
+#side .cap{margin:16px 12px 8px;color:#ccb996}
+#side nav a,#developer{color:#e4ddcf}
+#side nav a:hover,#developer:hover,#exit:hover,#account:hover{background:#33291c;color:#ffe5b1}
+#side nav a.on{background:linear-gradient(90deg,#40311c,#282118);box-shadow:inset 3px 0 #ebbd70;color:#ffdd9b}
+#side nav i,.privacy i{color:#e1b775}
+#side .privacy{border-color:#55442b;color:#f4e9cf}
+.privacy small,#validity{color:#cabfae}
+#account,#exit{color:#f7d694;background:#211d17;border-color:#584931}
+#exit{background:transparent;color:#e7dece}
+#mobile{background:#15130f;color:var(--gold);width:100%;border:0;justify-content:flex-start;height:49px}
+.miniBrand{margin-left:auto;letter-spacing:.24em;font-size:13px;color:var(--champagne)}
+.welcome{margin-top:24px;padding:clamp(24px,4vw,60px);display:flex;align-items:center;justify-content:center;gap:6%;border-radius:20px;background:radial-gradient(ellipse at 95% 0,#483622,transparent 48%),#0c0b0a}
+.welcome img{width:min(36%,280px)}.welcome h2{color:#fff5de;font-size:clamp(23px,3vw,38px);margin:10px 0 22px;line-height:1.18}
+.welcome small{color:var(--gold);font-size:12px}
+.welcome a{display:inline-flex;align-items:center;gap:22px;text-decoration:none;padding:11px 18px;border-radius:9px}
+/* Acesso */
+#gate{background:radial-gradient(ellipse at 8% 0,#30251a 0,transparent 43%),radial-gradient(ellipse at 95% 100%,#241d13,transparent 44%),#090908;color:#fff6e2;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(28px,6vw,115px);padding:48px max(5vw,calc((100vw - 1160px)/2));min-height:100vh;min-height:100dvh}
+#gate .intro,#gate .auth{padding:0}
+#gate .intro{background:none;gap:20px;text-align:center;justify-content:center;align-items:center}
+.intro .logo img{width:clamp(222px,min(32vw,41vh),385px)}
+#gate .intro h1{font-size:clamp(26px,2.6vw,41px);max-width:500px;text-wrap:balance;color:#fff6e2;line-height:1.15}
+#gate .intro p{font-size:15px;margin:16px auto 0;max-width:400px;color:#c8bfaf}
+#gate .intro small{margin:0;color:#dcc7a1;font-size:12px;letter-spacing:.15em}
+#gate span,#gate .intro span{color:#edc684;font-size:11px;letter-spacing:.2em}
+#gate .auth>div{width:100%;max-width:455px;border-radius:22px;padding:clamp(25px,3.2vw,48px);background:linear-gradient(150deg,#201e19,#121211);border:1px solid #594a33;box-shadow:0 24px 70px #0006}
+.auth h1{color:#fff7e6;font-size:clamp(25px,2.4vw,34px)}
+.auth p,.auth small{color:#c8c0b4}
+.auth label{color:#f3eadb}
+.auth input{color:#fff6e4;background:#0e0e0d;border-color:#534938;margin:0;caret-color:#efc379;color-scheme:dark}
+.auth input:focus{border-color:var(--gold)}
+.auth input::placeholder{color:#a59c8e}
+.auth form{gap:16px}
+#loginForm button{margin:3px 0}
+#definePass{background:transparent;border:1px solid #655339;color:#edca8d;white-space:normal}
+#definePass:hover{background:#312719}
+#gate #loginMsg:not(:empty){color:#ffdc9b}#gate #loginMsg.err{color:#ffad98}
+#gate #loginMsg:empty{margin:0}
+@media(max-width:740px){
+ #gate{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px;padding:16px 16px 28px;align-items:start}
+ .intro .logo img{width:clamp(138px,23vh,195px)}
+ #gate .auth>div{padding:24px 20px}
+ .welcome{flex-direction:column;text-align:center;gap:16px}
+ .welcome img{width:180px}
+ .welcome h2{justify-content:center}
+}
+@media(max-height:690px) and (min-width:741px){
+ #gate{padding-block:24px}.intro .logo img{width:215px}#gate .intro{gap:12px}
+}
+#side .logo,.intro .logo{width:100%;min-width:0}
+#side .logo img,.intro .logo img{flex-shrink:0}
+#gate .auth{min-width:0}
+#gate .auth button{white-space:normal}
+#gate .auth label{margin:0}
+#gate .auth input{margin-top:2px}
+#mobile .miniBrand{display:flex;align-items:center;gap:9px}
+#mobile .miniBrand:before{content:"";width:30px;height:27px;background:url("auvello.webp") 50% 27% / 307% auto no-repeat}
+@media(max-width:850px){#shade{background:#0b0906a8}}

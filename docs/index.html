@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
-<link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=210"></head>
+<link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=210"><meta name="theme-color" content="#100f0d">
+<link rel="icon" type="image/webp" href="auvello.webp">
+<link rel="stylesheet" href="auvello.css?v=211"></head>
 <body>
 <div id="gate">
-<div class="intro"><div class="logo"><svg viewBox="0 0 44 40" width="42"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
+<div class="intro"><div class="logo"><img src="auvello.webp" width="717" height="717" alt="Auvello — Serviços que valem a pena."></div>
 <div><span>CONFERÊNCIA FISCAL</span><h1>Confira entradas e saídas em um só lugar.</h1><p>Compare as notas do sistema com os registros da contabilidade. Seus arquivos ficam no navegador.</p></div>
 <small>NF-e &nbsp; / &nbsp; CT-e &nbsp; / &nbsp; ICMS</small></div>
 <div class="auth"><div>
@@ -70,13 +72,13 @@
 </div>
 <p id="notice" role="status"></p>
 </dialog>
-<aside id="side"><div class="logo"><svg viewBox="0 0 44 40" width="40"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
+<aside id="side"><div class="logo"><img src="auvello.webp" width="717" height="717" alt="Auvello — Serviços que valem a pena."></div>
 <p class="cap">MENU PRINCIPAL</p>
 <nav><a href="#home" id="homeLink"><i data-icon="home"></i>Home</a><a href="#conferencia" id="reviewLink"><i data-icon="list"></i>Conferência Item a Item</a><button id="developer" hidden><i data-icon="code"></i>Ferramenta de Desenvolvedor</button><a href="#admin" id="adminLink" hidden><i data-icon="lock"></i>Administrar acessos</a></nav>
 <button id="account" hidden>Minha conta</button><div id="validity"></div><button id="exit">Sair</button><div class="privacy"><i data-icon="lock"></i><div><strong>Processamento local</strong><small>Os arquivos ficam no seu navegador.</small></div></div></aside>
 <div id="shade" hidden></div>
 <main>
-<button id="mobile" aria-label="Abrir menu lateral"><i data-icon="menu"></i> Menu</button>
+<button id="mobile" aria-label="Abrir menu lateral"><i data-icon="menu"></i> Menu <span class="miniBrand" aria-hidden="true">AUVELLO</span></button>
 <div id="adminPage" hidden>
 <header><div><h1>Administrar acessos</h1><p>Validade até o fim do dia escolhido no horário de Brasília.</p></div><button id="newUser" class="primary">+ Cadastrar pessoa</button></header>
 <div id="stats"></div>
@@ -87,7 +89,9 @@
 <label>Senha temporária<input type="password" id="newPassword" autocomplete="new-password" minlength="12" placeholder="Mínimo de 12 caracteres"></label><label>Válido até<input id="until" type="date" max="9999-12-31" required></label>
 <div id="shortcuts"><button type="button" data-days="30">+30 dias</button><button type="button" data-days="90">+90 dias</button><button type="button" data-days="365">+365 dias</button></div>
 <p id="editMsg" role="status"></p><button class="primary">Salvar acesso</button></form></dialog></div>
-<div id="home" hidden><h1>Home</h1></div>
+<div id="home" hidden><h1>Home</h1>
+<div class="welcome"><img src="auvello.webp" width="717" height="717" alt="Auvello">
+<div><small>A U V E L L O &nbsp; / &nbsp; F I S C A L</small><h2>Conferência fiscal</h2><a href="#conferencia">Conferir notas <span aria-hidden="true">→</span></a></div></div></div>
 <div id="review">
 <header><div><h1>Conferência Item a Item</h1><p>Compare os itens do sistema com o registro de <span id="kind">entradas</span> da contabilidade.</p></div><span class="pill"><i data-icon="eye"></i>Somente leitura</span></header>
 <section>
