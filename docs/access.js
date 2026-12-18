@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs?v=216'
+import {start} from './studio.mjs?v=217'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 
@@ -123,7 +123,14 @@ action('loginForm','loginMsg',async e=>{
    const source=adaptarPrecisao(original)
    const uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
    try{return (await import(uri)).generate}finally{URL.revokeObjectURL(uri)}
-  },validate)
+  },validate,async hash=>{
+   if(!me?.admin||!await validate()||!me?.admin)throw Error('É necessário entrar como administrador.')
+   let response
+   try{response=await post('issue217',{p_token:session.access_token,p_hash:hash})}
+   catch(e){throw Error('Sem autorização. Confira a sessão de administrador, a conexão e a instalação da autorização 2.17 no Supabase.')}
+   if(!/^[a-f0-9]{64}$/.test(response?.permit))throw Error('O Supabase não autorizou a gravação.')
+   return response.permit
+  })
  }catch{session=null;me=null;throw Error('Falha ao abrir o sistema. Confira a instalação do banco e entre novamente.')}
  el('password').value=''
  el('gate').hidden=true;el('app').hidden=false;el('account').hidden=false

@@ -2,7 +2,7 @@ import {itemKey,buckets,classify,detailed} from './groups.mjs?v=210'
 import {afterUpdate} from './post.mjs?v=210'
 import {closing} from './closing.mjs?v=210'
 import {byVolume} from './fuel.mjs?v=210'
-export function start(modules,admin,loadDeveloper,validate){
+export function start(modules,admin,loadDeveloper,validate,authorize){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
 const {keys:inboundKeys,colors:inboundColors,fields:inboundFields,extract,lines}=modules.extract
@@ -96,6 +96,7 @@ function ingest(){
  run()
 }
 // Nenhum SQL, token do Supabase ou senha do banco segue para a API local.
+let localRead=null
 const localCode=el('localCode'),localCompany=el('localCompany')
 function chooseCompany(){
  if(!localCompany.value)return
@@ -104,6 +105,7 @@ function chooseCompany(){
 }
 localCompany.onchange=chooseCompany
 localCode.oninput=()=>{
+ localRead=null
  localCompany.replaceChildren(new Option('Selecione',''))
  status('localState','Liste as empresas para conferir o banco selecionado.')
 }
@@ -111,6 +113,7 @@ async function consult(action){
  const list=action==='companies', code=localCode.value.trim().toLowerCase()
  const before=params().join('/'),old=el('data').value
  if(!/^[a-f0-9]{12}$/.test(code))return status('localState','Use o código de 12 caracteres do conector.',true)
+ if(!list)localRead=null
  if(!list&&!sql())return status('localState','Escolha a empresa, o mês e o ano.',true)
  if(!list&&old.trim()&&!window.confirm('Substituir os dados da etapa 2 pela nova consulta?'))return
  const [year,month,company,mov]=params()
@@ -139,6 +142,7 @@ async function consult(action){
   if(!txt.trim().includes('\n'))throw Error('Nenhum item encontrado. Confira período, empresa e movimento.')
   const verified=parse(txt,company,period(),mov)
   if(!verified.data.length)throw Error('Nenhum item ativo para a conferência.')
+  localRead={scope:before,code,text:txt,write:res.headers.get('X-Auvello-Write')==='217'}
   el('data').value=txt
   ingest()
   status('localState','Empresa ['+company+'] · '+period()+' · '+(mov==='E'?'Entradas':'Saídas')+' · '+verified.data.length+' itens recebidos. Confira o PDF da mesma empresa.')
@@ -148,8 +152,8 @@ async function consult(action){
 }
 el('loadCompanies').onclick=()=>consult('companies')
 el('loadItems').onclick=()=>consult('items')
-el('data').oninput=()=>{clearTimeout(wait);parsed=null;run();wait=setTimeout(ingest,220)}
-el('clearData').onclick=()=>{el('data').value='';ingest()}
+el('data').oninput=()=>{localRead=null;clearTimeout(wait);parsed=null;run();wait=setTimeout(ingest,220)}
+el('clearData').onclick=()=>{localRead=null;el('data').value='';ingest()}
 let active=0,marks=[],original=[],rows=[],ok=[],bad=[],page=1,n=0,pdf,img,seq=0,renderId=0
 let keys,colors,fields,grand,pages=[]
 const entryHint=el('taxHint').textContent
@@ -398,7 +402,73 @@ if(admin){
  const modal=el('devDialog'),display=(k,t)=>el(k).textContent=t
  let detail,snapshot,make,report,manual={},generation=0,partial=false,xml=new Map(),sources={}
  el('developer').hidden=false
+ el('readingRole').textContent='Administrador'
+ el('writeBox').hidden=false
+ let serviceSkip=new Set()
+ const applyButton=el('applyLocal'), applyMessage=el('applyState')
+ let writing=false
+ const sha=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),n=>n.toString(16).padStart(2,'0')).join('')
+ const fromLocal=()=>localRead&&localRead.scope===params().join('/')&&localRead.code===localCode.value.trim().toLowerCase()&&localRead.text===el('data').value
+ const patch=line=>{
+  const m=/^UPDATE (DOCIT|DOC) SET (.+?) WHERE COD_DOC = (\d+)(?: AND COD_DOCIT = (\d+))? AND /.exec(line)
+  if(!m||(m[1]==='DOCIT')!==!!m[4])throw Error('Formato de atualização não reconhecido.')
+  const fields={}
+  for(const part of m[2].split(', ')){
+   const pair=/^([A-Z_0-9]+) = (?:'(\d+)'|(\d+\.\d{2}))$/.exec(part)
+   if(!pair||Object.hasOwn(fields,pair[1]))throw Error('Campo incompatível com a aplicação automática.')
+   fields[pair[1]]=pair[2]??pair[3]
+  }
+  return {doc:m[3],item:m[4]||'',fields}
+ }
+ function presentWrite(lines,audit){
+  applyButton.hidden=audit
+  const blocked=partial||report.skip.some(x=>!x.includes('Sem vínculo único')||!movement.startsWith('E')||!serviceSkip.has(x))
+  applyButton.disabled=!!(writing||audit||blocked||!lines.length||!fromLocal()||!localRead.write)
+  applyMessage.textContent=audit?'':!lines.length?'':blocked?'Lote pendente. A aplicação automática está bloqueada.':!fromLocal()?'Para aplicar, use Consultar banco e mantenha os dados originais.':!localRead.write?'Atualize o conector para 2.17 e consulte de novo.':'Confira o lote e mantenha um backup. A confirmação grava na cópia aberta pelo conector.'
+ }
+ modal.addEventListener?.('cancel',e=>{if(writing)e.preventDefault()})
+ applyButton.onclick=async()=>{
+  if(writing||applyButton.disabled||!fromLocal()||!localRead.write||!report||partial||el('devTab').value!=='updates')return
+  const original=localRead,lines=[...report.items,...report.headers]
+  if(!lines.length||lines.join('\r\n').replaceAll('\r','')!==el('devSQL').value.replaceAll('\r',''))return
+  const info='Empresa ['+params()[2]+'] · '+period()+' · '+(movement==='E'?'Entradas':'Saídas')+'\n'+report.items.length+' itens e '+report.headers.length+' cabeçalhos. '+report.skip.length+' documentos excluídos.'
+  const estimated=Object.values(sources).filter(s=>s.startsWith('estimativa')).length
+  if(!window.confirm('Gravar na cópia do banco aberta no conector?\n'+info+(estimated?'\nAtenção: '+estimated+' grupo(s) com rateio estimado por volume.':'')+'\nConfirme que conferiu a prévia e tem um backup. O lote será confirmado automaticamente após a verificação.'))return
+  writing=true
+  const locks=['devClose','devTab','xmlFiles','applyLocal','devCopy','devDownload'].map(el)
+  const prior=locks.map(x=>x.disabled)
+  locks.forEach(x=>x.disabled=true)
+  let sent=false,committed=false
+  try{
+   applyMessage.textContent='Validando o administrador no Supabase…'
+   const [year,month,company,mov]=params()
+   const payload=JSON.stringify({scope:{action:'items',year:+year,month:+month,company:+company,movement:mov},snapshot:await sha(original.text),changes:lines.map(patch)})
+   const permit=await authorize(await sha(original.code+'\n'+payload))
+   if(!fromLocal()||localRead!==original||!modal.open)throw Error('Dados alterados. Consulte novamente.')
+   applyMessage.textContent='Aplicando as alterações e conferindo os registros. Aguarde…'
+   sent=true
+   const res=await fetch('http://127.0.0.1:18764/aplicar',{method:'POST',headers:{'Content-Type':'application/json','X-Auvello':original.code},body:JSON.stringify({permit,payload}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(130000)})
+   const txt=await res.text()
+   if(!res.ok)throw Error(txt.slice(0,220))
+   committed=true
+   parse(txt,company,period(),mov)
+   el('data').value=txt
+   localRead={...original,text:txt}
+   ingest()
+   status('localState','Alterações confirmadas. '+lines.length+' registros atualizados e relidos. Confira o novo resultado abaixo.')
+   window.alert('Lote gravado e relido. A conferência foi recalculada.\n'+info)
+  }catch(e){
+   if(sent)localRead=null
+   applyMessage.textContent=committed?'Lote confirmado. Consulte novamente para atualizar a conferência.':sent&&(e.name==='TimeoutError'||e instanceof TypeError)?'Resposta interrompida. Consulte novamente antes de repetir.':e.message
+  }finally{
+   writing=false
+   locks.forEach((x,i)=>x.disabled=prior[i])
+   if(sent){applyButton.disabled=true;el('devCopy').disabled=el('devDownload').disabled=true}
+  }
+ }
+
  function resetDev(){
+  applyButton.disabled=true;applyMessage.textContent=''
   post.clear()
   generation++;snapshot=make=report=null;manual={};sources={};partial=false;xml=new Map()
   display('xmlState','');display('resolved','');el('groupQuery').oninput=null;el('groupItems').replaceChildren()
@@ -414,6 +484,7 @@ if(admin){
  el('devClose').onclick=()=>modal.close()
  modal.onclose=resetDev
  function preview(){
+  applyButton.disabled=true;applyMessage.textContent=''
   const audit=el('devTab').value==='audit'
   let error=''
   display('closingInfo','')
@@ -460,6 +531,7 @@ if(admin){
    return
   }
   const lines=audit?report.audit:[...report.items,...report.headers]
+  presentWrite(lines,audit)
   el('devSQL').value=lines.join('\r\n')
   el('devCopy').disabled=el('devDownload').disabled=!lines.length
   display('devInfo',lines.length?(partial?'Lote parcial · ':'')+lines.length+' comandos · Firebird Dialeto 1 · sem COMMIT':report.skip.length||report.missing?'Nenhum comando para os documentos elegíveis. Veja os motivos em Fora do SQL.':'Os documentos conferidos já estão atualizados.')
@@ -536,6 +608,7 @@ if(admin){
    if(!n||!matches.length||snapshot.data.some(r=>r.num===n&&!matches.some(x=>x.r===r||itemKey(x.r)===itemKey(r))))return msg
    return 'Doc. '+n+' · CFOP '+[...new Set(matches.map(x=>x.r.CFOP_DOCIT))].join(', ')+' · Serviço fora do relatório de ICMS. Valores mantidos.'
   }
+  serviceSkip=new Set(skip.filter(s=>reason(s).includes('Serviço fora do relatório de ICMS')))
   dialogList('skips',[...skip.map(reason),...snapshot.result.missing.map(x=>'PDF pág. '+x.page+' · '+x.type+' '+x.num+' · CFOP '+x.cf)])
   el('allocBox').hidden=!blocked&&!missing&&!forms.length&&!detail.eligible.length
   el('xmlZone').hidden=movement!=='E'||!detail.eligible.length
@@ -561,7 +634,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.16'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.17'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false
@@ -571,6 +644,7 @@ if(admin){
   const files=Array.from(e.target.files),version=generation
   if(!snapshot||!files.length)return
   e.target.value='';e.target.disabled=true
+  applyButton.disabled=true
   el('devTab').disabled=el('devCopy').disabled=el('devDownload').disabled=true
   el('devSQL').value=''
   display('xmlState','Lendo XMLs no navegador…')

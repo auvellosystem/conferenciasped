@@ -48,7 +48,9 @@
 <div class="bar"><label>Arquivo<select id="devTab"><option value="updates">UPDATE · itens e notas</option><option value="audit">SELECT · inspecionar alterações</option></select></label><button id="devCopy">Copiar SQL</button><button class="primary" id="devDownload">Baixar .sql</button></div>
 <textarea readonly spellcheck="false" id="devSQL" aria-label="Prévia SQL"></textarea>
 <p>O arquivo inclui todos os documentos elegíveis da conferência, mesmo com a busca filtrada. Faça backup e teste em uma cópia, sem commit automático. Cada UPDATE deve afetar uma linha. Se algum falhar, use Rollback e refaça a conferência.</p>
-<small role="status" id="devInfo"></small></div><section id="post" hidden aria-labelledby="postTitle">
+<small role="status" id="devInfo"></small>
+<div class="step" id="writeBox" hidden><div class="bar"><strong>Gravação local · Administrador</strong><button type="button" class="primary" id="applyLocal" disabled>Aplicar no banco</button></div>
+<p role="status" id="applyState"></p></div></div><section id="post" hidden aria-labelledby="postTitle">
 <header><small>VALIDAÇÃO NO REDSIS</small><h2 id="postTitle">Conferência após o UPDATE</h2><p id="postScope"></p></header>
 <div class="step"><h3>1. Consulte os dados atuais</h3>
 <p>Execute o SELECT na mesma transação dos ajustes, antes do COMMIT. Copie toda a grade com os títulos.</p>
@@ -93,7 +95,7 @@
 <div class="welcome"><img src="auvello.webp" width="717" height="717" alt="Auvello">
 <div><small>A U V E L L O &nbsp; / &nbsp; F I S C A L</small><h2>Conferência fiscal</h2><a href="#conferencia">Conferir notas <span aria-hidden="true">→</span></a></div></div></div>
 <div id="review">
-<header><div><h1>Conferência Item a Item</h1><p>Compare os itens do sistema com o registro de <span id="kind">entradas</span> da contabilidade.</p></div><span class="pill"><i data-icon="eye"></i>Somente leitura</span></header>
+<header><div><h1>Conferência Item a Item</h1><p>Compare os itens do sistema com o registro de <span id="kind">entradas</span> da contabilidade.</p></div><span class="pill"><i data-icon="eye"></i><span id="readingRole">Somente leitura</span></span></header>
 <section>
 <div class="bar movementRow"><h2><span>1</span>Período e empresa</h2>
 <div class="movement" role="group" aria-label="Movimento">
@@ -101,7 +103,7 @@
 <button id="outbound" type="button" aria-pressed="false"><span aria-hidden="true">↗</span>Saída</button>
 </div></div>
 <details style="margin:16px 0;border:1px solid #bc974f80;border-radius:12px;padding:16px">
-<summary style="cursor:pointer;font-weight:700">Banco local · Firebird (.FDB)</summary>
+<summary style="cursor:pointer;font-weight:700">Banco local · Firebird (.RED e .FDB)</summary>
 <p>Abra o Auvello Conector no Windows e escolha a cópia do cliente. Digite aqui somente o código exibido pelo programa.</p>
 <div class="bar" style="flex-wrap:wrap;gap:12px">
 <label>Código local<input id="localCode" autocomplete="off" spellcheck="false" maxlength="12" placeholder="12 caracteres"></label>
@@ -151,4 +153,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=216"></script></body></html>
+</div><script type="module" src="access.js?v=217"></script></body></html>
