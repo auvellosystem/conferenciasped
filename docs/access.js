@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs?v=22'
+import {start} from './studio.mjs?v=23'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 
@@ -11,7 +11,7 @@ function leave(reason=''){
  session=null
  location.replace(location.pathname+'?status='+reason)
 }
-const info={blocked:'Acesso bloqueado. Fale com o administrador.',expired:'Seu prazo terminou. Solicite a renovação.',updated:'Senha alterada. Entre novamente.',unknown:'Usuário sem acesso. Consulte o administrador.',timeout:'Sua sessão terminou. Entre novamente.',offline:'Não foi possível confirmar o acesso. Verifique a conexão.'}
+const info={blocked:'Acesso bloqueado. Fale com o administrador.',expired:'Seu prazo terminou. Solicite a renovação.',updated:'Senha salva com sucesso. Entre com sua nova senha.',unknown:'Usuário sem acesso. Consulte o administrador.',timeout:'Sua sessão terminou. Entre novamente.',offline:'Não foi possível confirmar o acesso. Verifique a conexão.'}
 msg('loginMsg',info[new URLSearchParams(location.search).get('status')]||'')
 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!/^sb_publishable_[\w-]+$/.test(key)){
  msg('loginMsg','Serviço indisponível. Verifique a configuração do Supabase.')
@@ -41,7 +41,7 @@ function action(id,output,fn){
   const button=form?obj.querySelector('button:not([type])'):obj
   button.disabled=true
   msg(output,'')
-  try{await fn()}catch(err){msg(output,err.message)}finally{button.disabled=false}
+  try{await fn(e)}catch(err){msg(output,err.message)}finally{button.disabled=false}
  }
 }
 async function validate(){
@@ -58,13 +58,29 @@ async function check(){
  try{await validate()}catch{leave('offline')}finally{checking=false}
 }
 let first=false
+function reveal(show){
+ for(const id of ['nextPass','repeatPass'])el(id).type=show?'text':'password'
+ msg('viewPass',show?'Ocultar novas senhas':'Mostrar novas senhas')
+ el('viewPass').setAttribute('aria-pressed',String(show))
+}
+el('viewPass').onclick=()=>reveal(el('nextPass').type==='password')
+el('nextPass').oninput=el('repeatPass').oninput=()=>{
+ const a=el('nextPass').value,b=el('repeatPass').value
+ msg('passMsg','')
+ let hint=''
+ try{strong(a);hint=b?(a===b?'As senhas coincidem.':'As senhas ainda não coincidem.'):'Confirme a nova senha.'}
+ catch(err){hint=err.message}
+ msg('passHelp',hint)
+}
 function openPassword(initial){
  first=initial
+ reveal(false)
+ msg("passHelp","")
  el('changeForm').reset()
  el('currentLabel').hidden=initial
  el('current').required=!initial
  msg('passMsg','')
- msg('passTitle',initial?'Crie sua senha pessoal':'Alterar senha')
+ msg('passTitle',initial?'Defina sua senha pessoal':'Alterar senha')
  el('changePass').showModal()
 }
 el('change').onclick=()=>openPassword(false)
@@ -77,16 +93,21 @@ action('changeForm','passMsg',async()=>{
  const password=el('nextPass').value
  strong(password)
  if(password!==el('repeatPass').value)throw Error('As senhas não coincidem.')
- await rpc('password',{current:first?el('password').value:el('current').value,password})
+ const saved=await rpc('password',{current:first?el('password').value:el('current').value,password})
+ if(!saved.ok)throw Error('Não foi possível confirmar a troca de senha.')
  leave('updated')
 })
-action('loginForm','loginMsg',async()=>{
+action('loginForm','loginMsg',async e=>{
+ const change=e.submitter===el('definePass')
+ if(el('definePass').disabled)return
+ el('definePass').disabled=true
+ try{
  msg('loginMsg','Verificando acesso…')
  const data=await post('login',{p_login:el('username').value.trim().toLowerCase(),p_password:el('password').value})
  if(!data?.access_token)throw Error(errors.login)
  session=data
  msg('loginMsg','')
- if(data.temporary){openPassword(true);return}
+ if(data.temporary||change){openPassword(true);return}
  try{
   if(!await validate())return
   const src=await rpc('engine'),modules={}
@@ -114,6 +135,7 @@ action('loginForm','loginMsg',async()=>{
   window.addEventListener('hashchange',()=>{if(location.hash==='#admin')el('refresh').click()})
   if(location.hash==='#admin')el('refresh').click()
  }
+ }finally{el('definePass').disabled=false}
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 async function exit(){

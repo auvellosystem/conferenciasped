@@ -8,20 +8,23 @@
 <small>NF-e &nbsp; / &nbsp; CT-e &nbsp; / &nbsp; ICMS</small></div>
 <div class="auth"><div>
 <span>ÁREA RESTRITA</span><h1>Entrar no Auvello</h1>
-<p>Entre com os dados fornecidos pelo administrador.</p>
+<p>No primeiro acesso, use a senha temporária e escolha sua senha pessoal.</p>
 <form id="loginForm"><label>Usuário<input id="username" required maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu usuário"></label>
-<label>Senha<input id="password" required type="password" autocomplete="current-password" placeholder="Sua senha"></label>
+<label>Senha<input id="password" required type="password" autocomplete="current-password" placeholder="Senha atual ou temporária"></label>
 <button class="primary">Entrar</button>
+<button type="submit" id="definePass">Definir ou alterar minha senha</button>
 <small>Esqueceu a senha? Peça uma nova senha temporária ao administrador.</small></form>
 <p id="loginMsg" role="status"></p>
 </div></div></div>
 <dialog id="changePass" aria-labelledby="passTitle">
 <h2 id="passTitle">Alterar senha</h2>
-<p>Use pelo menos 12 caracteres. Depois da troca, entre novamente com a nova senha.</p>
+<p>Escolha uma senha com pelo menos 12 caracteres. Depois de salvar, entre com a nova senha.</p>
 <form id="changeForm"><label id="currentLabel">Senha atual<input type="password" id="current" autocomplete="current-password" required></label>
 <label>Nova senha<input type="password" id="nextPass" minlength="12" autocomplete="new-password" required></label>
 <label>Repita a nova senha<input type="password" id="repeatPass" minlength="12" autocomplete="new-password" required></label>
-<div class="bar"><button type="button" id="backPass">Cancelar</button><button class="primary">Salvar senha</button></div>
+<button type="button" id="viewPass" aria-pressed="false">Mostrar novas senhas</button>
+<p id="passHelp" aria-live="polite"></p>
+<div class="bar"><button type="button" id="backPass">Cancelar</button><button class="primary">Salvar minha senha</button></div>
 </form><p role="status" id="passMsg"></p></dialog>
 <div id="app" hidden>
 <dialog id="devDialog" aria-labelledby="devTitle">
@@ -109,4 +112,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=22"></script></body></html>
+</div><script type="module" src="access.js?v=23"></script></body></html>
