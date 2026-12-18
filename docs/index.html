@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
+<html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' http://127.0.0.1:18764 https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
 <link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=210"><meta name="theme-color" content="#100f0d">
 <link rel="icon" type="image/webp" href="auvello.webp">
 <link rel="stylesheet" href="auvello.css?v=211"></head>
@@ -100,6 +100,17 @@
 <button id="inbound" type="button" aria-pressed="true"><span aria-hidden="true">↙</span>Entrada</button>
 <button id="outbound" type="button" aria-pressed="false"><span aria-hidden="true">↗</span>Saída</button>
 </div></div>
+<details style="margin:16px 0;border:1px solid #bc974f80;border-radius:12px;padding:16px">
+<summary style="cursor:pointer;font-weight:700">Banco local · Firebird (.FDB)</summary>
+<p>Abra o Auvello Conector no Windows e escolha a cópia do cliente. Digite aqui somente o código exibido pelo programa.</p>
+<div class="bar" style="flex-wrap:wrap;gap:12px">
+<label>Código local<input id="localCode" autocomplete="off" spellcheck="false" maxlength="12" placeholder="12 caracteres"></label>
+<button type="button" id="loadCompanies">Listar empresas</button>
+<label>Empresa do banco<select id="localCompany"><option value="">Selecione</option></select></label>
+<button type="button" class="primary" id="loadItems">Consultar banco</button>
+</div>
+<p id="localState" role="status" aria-live="polite">Selecione mês, ano e movimento nesta etapa. A consulta substitui os dados da etapa 2.</p>
+</details>
 <form id="create"><label>Mês<select id="month"></select></label>
 <label>Ano<input id="year" type="number" min="1900" max="9998" required></label>
 <label>Número da empresa<div class="brackets">[<input id="company" aria-label="Número da empresa" placeholder="2" inputmode="numeric" maxlength="9" required>]</div></label>
@@ -111,7 +122,7 @@
 </div><div id="msg" role="status"></div>
 </section>
 <section><div class="bar"><h2><span>2</span>Resultado do SELECT</h2><button id="clearData" class="subtle" hidden>Limpar dados</button></div>
-<p>Cole o resultado completo com os nomes das colunas. Mantenha uma linha por item.</p>
+<p>O conector preenche este campo. Para usar o modo manual, cole o resultado com os nomes das colunas. Mantenha uma linha por item.</p>
 <textarea id="data" rows="4" spellcheck="false" aria-label="Resultado do SELECT" placeholder="Clique aqui e cole com Ctrl + V"></textarea>
 <div id="readStatus" role="status"></div></section>
 <section>
@@ -140,4 +151,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=215"></script></body></html>
+</div><script type="module" src="access.js?v=216"></script></body></html>

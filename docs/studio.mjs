@@ -2,7 +2,7 @@ import {itemKey,buckets,classify,detailed} from './groups.mjs?v=210'
 import {afterUpdate} from './post.mjs?v=210'
 import {closing} from './closing.mjs?v=210'
 import {byVolume} from './fuel.mjs?v=210'
-export function start(modules,admin,loadDeveloper){
+export function start(modules,admin,loadDeveloper,validate){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
 const {keys:inboundKeys,colors:inboundColors,fields:inboundFields,extract,lines}=modules.extract
@@ -51,11 +51,12 @@ const period=()=>el('year').value+'-'+el('month').value.padStart(2,'0')
 const status=(id,msg,err=false)=>{el(id).textContent=msg;el(id).classList.toggle('err',err)}
 let result=null,parsed=null,source='',wait
 function reset(){
+ status('localState','Confira o período e a empresa antes de consultar.')
  el('queryBox').hidden=true;el('sql').value='';el('copy').lastChild.textContent='Copiar código';status('msg','')
  if(source&&source!==params().join('/')){el('data').value='';source='';status('msg','Parâmetros alterados. Cole o resultado da nova consulta.')}
  ingest()
 }
-for(const id of ['year','month','company'])el(id).oninput=reset
+for(const id of ['year','month','company'])el(id).oninput=()=>{if(id==='company')localCompany.value=el('company').value;reset()}
 function create(){
  if(!sql()){status('msg','Informe mês, ano e número positivo da empresa.',true);return}
  el('sql').value=sql();el('queryBox').hidden=false;el('copy').lastChild.textContent='Copiar código';status('msg','')
@@ -94,6 +95,59 @@ function ingest(){
  }
  run()
 }
+// Nenhum SQL, token do Supabase ou senha do banco segue para a API local.
+const localCode=el('localCode'),localCompany=el('localCompany')
+function chooseCompany(){
+ if(!localCompany.value)return
+ el('company').value=localCompany.value
+ reset()
+}
+localCompany.onchange=chooseCompany
+localCode.oninput=()=>{
+ localCompany.replaceChildren(new Option('Selecione',''))
+ status('localState','Liste as empresas para conferir o banco selecionado.')
+}
+async function consult(action){
+ const list=action==='companies', code=localCode.value.trim().toLowerCase()
+ const before=params().join('/'),old=el('data').value
+ if(!/^[a-f0-9]{12}$/.test(code))return status('localState','Use o código de 12 caracteres do conector.',true)
+ if(!list&&!sql())return status('localState','Escolha a empresa, o mês e o ano.',true)
+ if(!list&&old.trim()&&!window.confirm('Substituir os dados da etapa 2 pela nova consulta?'))return
+ const [year,month,company,mov]=params()
+ const controls=['loadCompanies','loadItems','localCode','localCompany']
+ controls.forEach(k=>el(k).disabled=true)
+ status('localState','Consultando a cópia local…')
+ try{
+  if(!await validate())return
+  const body=list?{action}:{action,year:+year,month:+month,company:+company,movement:mov}
+  const res=await fetch('http://127.0.0.1:18764/consulta',{
+   method:'POST',headers:{'Content-Type':'application/json','X-Auvello':code},body:JSON.stringify(body),
+   redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(125000)
+  })
+  const txt=await res.text()
+  if(!res.ok)throw Error(txt.slice(0,180))
+  if(!await validate())return
+  if(list){
+   const [head,...ids]=txt.trim().split(/\r?\n/)
+   if(head!=='COD_ESTAB'||!ids.every(x=>/^\d{1,9}$/.test(x)))throw Error('Lista de empresas inválida.')
+   localCompany.replaceChildren(new Option('Selecione',''),...ids.map(x=>new Option('Empresa ['+x+']',x)))
+   if(ids.length===1&&!el('company').value){localCompany.value=ids[0];chooseCompany()}
+   status('localState',ids.length+' empresa(s) com documentos. Selecione o número e clique em Consultar banco.')
+   return
+  }
+  if(before!==params().join('/')||el('data').value!==old)throw Error('Os dados mudaram durante a consulta. Consulte novamente.')
+  if(!txt.trim().includes('\n'))throw Error('Nenhum item encontrado. Confira período, empresa e movimento.')
+  const verified=parse(txt,company,period(),mov)
+  if(!verified.data.length)throw Error('Nenhum item ativo para a conferência.')
+  el('data').value=txt
+  ingest()
+  status('localState','Empresa ['+company+'] · '+period()+' · '+(mov==='E'?'Entradas':'Saídas')+' · '+verified.data.length+' itens recebidos. Confira o PDF da mesma empresa.')
+ }catch(e){
+  status('localState',(e instanceof TypeError?'Não foi possível acessar o conector. Abra o programa e permita a conexão local no navegador.':e.message)+(old.trim()?' Os dados anteriores permanecem na etapa 2.':''),true)
+ }finally{controls.forEach(k=>el(k).disabled=false)}
+}
+el('loadCompanies').onclick=()=>consult('companies')
+el('loadItems').onclick=()=>consult('items')
 el('data').oninput=()=>{clearTimeout(wait);parsed=null;run();wait=setTimeout(ingest,220)}
 el('clearData').onclick=()=>{el('data').value='';ingest()}
 let active=0,marks=[],original=[],rows=[],ok=[],bad=[],page=1,n=0,pdf,img,seq=0,renderId=0
@@ -507,7 +561,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.15'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.16'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false

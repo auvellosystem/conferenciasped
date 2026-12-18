@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs?v=215'
+import {start} from './studio.mjs?v=216'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 
@@ -123,7 +123,7 @@ action('loginForm','loginMsg',async e=>{
    const source=adaptarPrecisao(original)
    const uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
    try{return (await import(uri)).generate}finally{URL.revokeObjectURL(uri)}
-  })
+  },validate)
  }catch{session=null;me=null;throw Error('Falha ao abrir o sistema. Confira a instalação do banco e entre novamente.')}
  el('password').value=''
  el('gate').hidden=true;el('app').hidden=false;el('account').hidden=false
