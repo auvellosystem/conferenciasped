@@ -1,5 +1,6 @@
-import {closing} from './closing.mjs?v=28'
-import {byVolume} from './fuel.mjs?v=28'
+import {afterUpdate} from './post.mjs?v=29'
+import {closing} from './closing.mjs?v=29'
+import {byVolume} from './fuel.mjs?v=29'
 export function start(modules,admin,loadDeveloper){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
@@ -322,10 +323,12 @@ function summary(){
  return {period:period(),movement,matched:result.good.length,pending:result.attention.length,missing:result.missing.length}
 }
 if(admin){
+ const post=afterUpdate(modules,el,node)
  const modal=el('devDialog'),display=(k,t)=>el(k).textContent=t
  let snapshot,make,report,manual={},generation=0,partial=false,xml=new Map(),sources={}
  el('developer').hidden=false
  function resetDev(){
+  post.clear()
   generation++;snapshot=make=report=null;manual={};sources={};partial=false;xml=new Map()
   display('xmlState','');display('resolved','')
   el('xmlFiles').value='';el('xmlFiles').disabled=false
@@ -422,7 +425,8 @@ if(admin){
   const version=generation
   modal.showModal()
   const label=(movement==='E'?'Entrada':'Saída')+' · '+period()+' · Empresa '+params()[2]
-  if(!result||source!==params().join('/')){display('devState',label+' — Conclua a conferência com o SELECT e o PDF do mesmo movimento.');return}
+  if(sql())post.open({sql:sql(),period:period(),company:params()[2],movement,label,marks:marks.slice(),cst:el('cst').checked,original:ok.length&&!bad.length?{ok,pages,grand,name:el('docName').textContent}:null})
+  if(!result||source!==params().join('/')){display('devState',label+(sql()?' · Para gerar UPDATEs, conclua a conferência inicial. Para conferir o banco, use a seção abaixo.':' · Informe a empresa e a competência em Conferência Item a Item.'));return}
   if(parsed.data.some(r=>!r.NF_ITENS||movement==='E'&&!('ICMSDESO_DOCIT' in r))){display('devState',label+' — Gere o novo SELECT da conferência e cole o resultado completo com NF_ITENS.');return}
   display('devState',label+' · Verificando permissão…')
   const ref=result
@@ -431,7 +435,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.8'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.9'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false

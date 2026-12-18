@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs?v=28'
+import {start} from './studio.mjs?v=29'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 

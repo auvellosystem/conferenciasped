@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
-<link rel="stylesheet" href="studio.css?v=22"></head>
+<link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=29"></head>
 <body>
 <div id="gate">
 <div class="intro"><div class="logo"><svg viewBox="0 0 44 40" width="42"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
@@ -42,10 +42,25 @@
 <p id="xmlState" role="status"></p>
 <details id="pendingDetails"><summary>Ver pendências por nota</summary><div id="allocRows"></div></details></section>
 <section id="resolution"><p id="sourceInfo" style="color:#784303;background:#fff4db;padding:12px;border-radius:8px"></p><details><summary>Ver cálculos por item</summary><div id="resolved"></div></details></section>
-<div class="bar"><label>Arquivo<select id="devTab"><option value="updates">UPDATE · itens e notas</option><option value="audit">SELECT · conferir antes e depois</option></select></label><button id="devCopy">Copiar SQL</button><button class="primary" id="devDownload">Baixar .sql</button></div>
+<div class="bar"><label>Arquivo<select id="devTab"><option value="updates">UPDATE · itens e notas</option><option value="audit">SELECT · inspecionar alterações</option></select></label><button id="devCopy">Copiar SQL</button><button class="primary" id="devDownload">Baixar .sql</button></div>
 <textarea readonly spellcheck="false" id="devSQL" aria-label="Prévia SQL"></textarea>
 <p>O arquivo inclui todos os documentos elegíveis da conferência, mesmo com a busca filtrada. Faça backup e teste em uma cópia, sem commit automático. Cada UPDATE deve afetar uma linha. Se algum falhar, use Rollback e refaça a conferência.</p>
-<small role="status" id="devInfo"></small></div></dialog>
+<small role="status" id="devInfo"></small></div><section id="post" hidden aria-labelledby="postTitle">
+<header><small>VALIDAÇÃO NO REDSIS</small><h2 id="postTitle">Conferência após o UPDATE</h2><p id="postScope"></p></header>
+<div class="step"><h3>1. Consulte os dados atuais</h3>
+<p>Execute o SELECT na mesma transação dos ajustes, antes do COMMIT. Copie toda a grade com os títulos.</p>
+<textarea id="postSQL" aria-label="Consulta de conferência" rows="4" readonly spellcheck="false"></textarea>
+<div class="bar"><button id="postCopy" class="primary">Copiar SELECT</button><button id="postSave">Baixar consulta</button><small id="postCopyMsg" role="status"></small></div></div>
+<div class="step"><h3>2. Resultado do Redsis</h3>
+<textarea id="postData" rows="5" placeholder="Cole aqui o resultado do novo SELECT com os cabeçalhos" aria-label="Dados após a atualização" spellcheck="false"></textarea>
+<div class="bar"><button id="postClear">Limpar resultado</button><small id="postCount"></small></div></div>
+<div class="step"><h3>3. Relatório da contabilidade</h3>
+<p id="postFileName" role="status"></p>
+<div class="bar"><button id="postPick">Selecionar PDF</button><input hidden id="postFile" type="file" accept="application/pdf,.pdf"><button id="postUse">Usar PDF da conferência</button></div>
+<p>Use o relatório completo da mesma empresa, competência e movimento. O PDF é lido neste navegador.</p></div>
+<div class="bar"><button id="postRun" class="primary">Comparar com a contabilidade</button><button id="postCSV" disabled>Baixar comparativo CSV</button></div>
+<div id="postVerdict" role="status"></div><div id="postOutput"></div></section>
+</dialog>
 <dialog id="profile" aria-labelledby="accountTitle">
 <div class="bar"><h2 id="accountTitle">Minha conta</h2><button id="closeAccount" aria-label="Fechar">×</button></div>
 <div id="signed" hidden>
@@ -118,4 +133,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=28"></script></body></html>
+</div><script type="module" src="access.js?v=29"></script></body></html>
