@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
-<link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=29"></head>
+<link rel="stylesheet" href="studio.css?v=22"><link rel="stylesheet" href="post.css?v=210"></head>
 <body>
 <div id="gate">
 <div class="intro"><div class="logo"><svg viewBox="0 0 44 40" width="42"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
@@ -34,6 +34,7 @@
 <p id="devRule"></p>
 <div id="devCounts"></div><p id="closingInfo" role="status" style="line-height:1.6;font-weight:600"></p>
 <details><summary id="devSelected"></summary><div id="devList"></div></details>
+<details id="groupBatch" hidden><summary id="groupTitle"></summary><input type="search" id="groupQuery" placeholder="Buscar nota, DOC ou item" aria-label="Pesquisar nos itens agrupados"><div id="groupItems"></div></details>
 <details id="exceptions"><summary id="skipTitle"></summary><div id="skips"></div></details>
 <section id="allocBox">
 <p id="pendingInfo" role="status" style="background:#fff3d4;color:#764100;padding:12px;border-radius:8px"></p>
@@ -128,9 +129,11 @@
 <div class="bar results"><h2>Resultado da conferência</h2><input type="search" id="search" aria-label="Filtrar notas ou produtos" placeholder="Buscar nota ou produto"></div>
 <p id="summary" role="status">Informe a empresa, cole os itens e identifique as colunas do PDF.</p>
 <div class="bar" id="saveBar" hidden><button id="saveReport">Salvar resumo</button><small id="saveInfo" role="status">Somente mês, movimento e contagens.</small></div>
+<details id="groupPanel" hidden><summary id="groupSummary"></summary><p>O relatório traz uma soma por grupo. A divisão entre produtos só pode ser confirmada com uma fonte por item. Veja os comandos na Ferramenta de Desenvolvedor.</p><div id="groupList"></div></details>
+<details id="servicePanel" hidden><summary id="serviceSummary"></summary><p>Esses serviços constam no Redsis e não aparecem no relatório da contabilidade. O sistema mantém os valores originais. Não é necessário exportar a chave novamente por causa deste aviso.</p><div id="serviceList"></div></details>
 <div class="panels">
 <section class="good"><h3><i data-icon="ok"></i>Conferem <b id="nGood">0</b></h3><div id="good"></div></section>
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=29"></script></body></html>
+</div><script type="module" src="access.js?v=210"></script></body></html>

@@ -1,4 +1,4 @@
-import {monthly} from './closing.mjs?v=29'
+import {monthly} from './closing.mjs?v=210'
 const must=(b,s)=>{if(!b)throw Error(s)}
 const zero=()=>[0,0,0,0,0]
 const add=(a,b)=>a.map((n,i)=>n+b[i])
@@ -52,12 +52,16 @@ export function audit(raw,ctx,file,review){
    must(+r.LOTE_ITENS===data.length,'A consulta indica '+(r.LOTE_ITENS||'total desconhecido')+' itens e a grade contém '+data.length+'. Copie todas as linhas com os títulos.')
    must(r.CANC_DOC==='N'&&r.CANC_DOCIT==='N'&&r.NF_MOVIMENTO===movement&&+r.NF_EMPRESA===+company&&+r.NF_ITENS===rs.length&&r.num===h.num&&r.key===h.key&&day(r.NF_EMISSAO)?.slice(0,7)===period&&day(r.NF_EMISSAO)===day(h.NF_EMISSAO),name+' · resultado inconsistente ou incompleto. '+(r.issue||''))
   }
-  if(!h.key){extra.push([h.num,id,'Sem chave',rs.length]);if(pdf.some(p=>+p.num===+h.num))flag(name,'Sem chave para confirmar o vínculo');continue}
+  if(entry&&rs.every(r=>['1933','2933'].includes(r.CFOP_DOCIT))&&!pdf.some(p=>+p.num===+h.num)){
+   extra.push([h.num,id,[...new Set(rs.map(r=>r.CFOP_DOCIT))].join(', '),rs.length,'Serviço fora do relatório de ICMS · valores mantidos'])
+   continue
+  }
+  if(!h.key){extra.push([h.num,id,'Sem chave',rs.length,'Sem vínculo']);if(pdf.some(p=>+p.num===+h.num))flag(name,'Sem chave para confirmar o vínculo');continue}
   must(rs.every(r=>!r.issue),name+' · dados fiscais inválidos.')
   const k=identity(h)
   must(!unique.has(k),'Documento repetido na consulta · '+name)
   unique.add(k)
-  if(!ref.has(k)){extra.push([h.num,id,[...new Set(rs.map(r=>r.CFOP_DOCIT))].join(', '),rs.length]);continue}
+  if(!ref.has(k)){extra.push([h.num,id,[...new Set(rs.map(r=>r.CFOP_DOCIT))].join(', '),rs.length,'Sem correspondência no PDF']);continue}
   seen.add(k);matched++;items+=rs.length
   const entries=ref.get(k)
   if(entries.some(p=>p.dt!==day(h.NF_EMISSAO)))flag(name,'Data diferente do PDF')
@@ -74,6 +78,10 @@ export function audit(raw,ctx,file,review){
    continue
   }
   must(rs.every(r=>head.every(col=>r[col]===h[col])),name+' · cabeçalhos inconsistentes.')
+  if(entry&&ctx.expected)for(const r of rs){
+   const target=ctx.expected.get(r.COD_DOC+'/'+r.COD_DOCIT)
+   if(target&&target.key===r.key)check(name+' · item '+r.COD_DOCIT+' × lote',val(r),target.vals,1)
+  }
   check(name+' · DOC × itens',[0,...head.map(col=>num(h,col))],sum(rs.map(val)),1)
   const sg=group(rs,r=>r.CFOP_DOCIT),pg=group(entries,p=>p.cf)
   for(const key of new Set([...sg.keys(),...pg.keys()])){
@@ -232,10 +240,10 @@ export function afterUpdate(modules,el,node){
    table('Totais do período',r.totals,cols,true)
    table('Divergências por documento ('+r.issues.length+')',r.issues,['Documento',...cols.slice(1)],true)
    table('Comparação por CFOP',r.byCF,['CFOP',...cols.slice(1)])
-   table('Fora do PDF ('+r.extra.length+')',r.extra,['Número','COD_DOC','CFOP','Itens'])
+   table('Fora do PDF ('+r.extra.length+')',r.extra,['Número','COD_DOC','CFOP','Itens','Motivo'])
    $('CSV').disabled=false
   }catch(e){verdict('INCONCLUSIVO · Confira os dados',e.message,'warn')}
   $('Verdict').scrollIntoView?.({block:'nearest'})
  }
- return {clear,open}
+ return {clear,open,expected(value){if(ctx){ctx.expected=value;invalidate()}}}
 }

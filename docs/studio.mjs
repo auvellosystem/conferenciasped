@@ -1,6 +1,7 @@
-import {afterUpdate} from './post.mjs?v=29'
-import {closing} from './closing.mjs?v=29'
-import {byVolume} from './fuel.mjs?v=29'
+import {itemKey,buckets,classify,detailed} from './groups.mjs?v=210'
+import {afterUpdate} from './post.mjs?v=210'
+import {closing} from './closing.mjs?v=210'
+import {byVolume} from './fuel.mjs?v=210'
 export function start(modules,admin,loadDeveloper){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
@@ -285,8 +286,23 @@ function run(){
 }
 function show(){
  const q=el('search').value.trim().toLowerCase()
+ const split=movement==='E'&&result?classify(result,ok):{pending:result?.attention||[],together:[],outside:[]}
+ for(const [prefix,rows,title] of [['service',split.outside,'Serviços fora do relatório de ICMS'],['group',split.together,'Itens com totais conferidos por grupo']]){
+  const selected=rows.filter(({r})=>[r.num,r.COD_DOC,r.COD_DOCIT,r.NOM_DOCIT,r.CFOP_DOCIT].join(' ').toLowerCase().includes(q))
+  el(prefix+'Panel').hidden=!rows.length
+  el(prefix+'Summary').textContent=title+' · '+selected.length+(q?' de '+rows.length:'')
+  const list=el(prefix+'List');list.replaceChildren()
+  for(const {r} of selected){
+   const id='Doc. '+r.num+' · DOC '+r.COD_DOC+' · item '+r.COD_DOCIT+' · CFOP '+r.CFOP_DOCIT+' · R$ '+fmt(r.n.TOTAL_DOCIT)
+   const line=node('p','')
+   if(prefix==='service'){
+    line.append(node('strong',(r.NOM_DOCIT||'Serviço tomado').trim().replace(/\s+/g,' ')),node('br',''),node('span',id),node('br',''),node('small','Serviço fora do relatório de ICMS. Nenhum UPDATE gerado.'))
+   }else line.append(node('span',id+' · '+(r.NOM_DOCIT||'')))
+   list.append(line)
+  }
+ }
  for(let name of ['good','attention']){
-  const box=el(name),arr=result?.[name]||[]
+  const box=el(name),arr=name==='attention'?split.pending:result?.good||[]
   const filtered=arr.filter(({r})=>[r.num,r.COD_DOC,r.COD_DOCIT,r.NOM_DOCIT,r.CFOP_DOCIT].join(' ').toLowerCase().includes(q))
   el(name==='good'?'nGood':'nAttention').textContent=q?filtered.length+' / '+arr.length:arr.length
   box.replaceChildren()
@@ -301,7 +317,7 @@ function show(){
    item.append(node('small','DOC '+r.COD_DOC+' • R$ '+fmt(r.n.TOTAL_DOCIT)+(p?' • PDF pág. '+p.page:'')+(r.key?'':' • vínculo por número')))
    if(r.net)item.append(node('p','Valor fiscal após IPI e ICMS desonerado. Valor comercial preservado.'))
    if(r.detail)item.append(node('p',r.detail))
-   if(why)item.append(node('p',why))
+   if(why)item.append(node('p',why.startsWith('PDF agrupado em ')?'Diferença no grupo. Consulte o destino de cada item na Ferramenta de Desenvolvedor.':why))
    for(let c of changes){
     let line=node('div',(movement==='S'&&c.field==='ICMSE_DOCIT'?'ICMS debitado':movement==='S'&&c.field==='CSTICMSE_DOCIT'?'CST':names[c.field])+(c.group?' (grupo)':'')+'  ')
     line.append(node('em',c.from),document.createTextNode(' → '),node('b',c.to))
@@ -320,17 +336,18 @@ update()
 
 function summary(){
  if(!result||source!==params().join('/'))return null
- return {period:period(),movement,matched:result.good.length,pending:result.attention.length,missing:result.missing.length}
+ const split=movement==='E'?classify(result,ok):{pending:result.attention,together:[]}
+ return {period:period(),movement,matched:result.good.length+split.together.length,pending:split.pending.length,missing:result.missing.length}
 }
 if(admin){
  const post=afterUpdate(modules,el,node)
  const modal=el('devDialog'),display=(k,t)=>el(k).textContent=t
- let snapshot,make,report,manual={},generation=0,partial=false,xml=new Map(),sources={}
+ let detail,snapshot,make,report,manual={},generation=0,partial=false,xml=new Map(),sources={}
  el('developer').hidden=false
  function resetDev(){
   post.clear()
   generation++;snapshot=make=report=null;manual={};sources={};partial=false;xml=new Map()
-  display('xmlState','');display('resolved','')
+  display('xmlState','');display('resolved','');el('groupQuery').oninput=null;el('groupItems').replaceChildren()
   el('xmlFiles').value='';el('xmlFiles').disabled=false
   el('devTab').disabled=false
   el('devSQL').value=''
@@ -346,10 +363,36 @@ if(admin){
   const audit=el('devTab').value==='audit'
   let error=''
   display('closingInfo','')
+  el('groupBatch').hidden=true
+  post.expected(null)
   if(movement==='E'){
    try{
+    if(detail.errors.length)throw Error(detail.errors.join(' · '))
     if(partial)throw Error('Há pendências nos lançamentos do PDF. Consulte Fora do SQL.')
-    display('closingInfo',closing(snapshot,report,ok,pages,modules.review.money,fmt))
+    const projected=new Map()
+    display('closingInfo',closing(snapshot,report,ok,pages,modules.review.money,fmt,projected))
+    const grouped=buckets(snapshot.result).sort(([a],[b])=>Number(!!(b.tax||b.split))-Number(!!(a.tax||a.split)))
+    const changed=new Map(report.items.map((line,j)=>{
+     const m=line.match(/WHERE COD_DOC = (\d+) AND COD_DOCIT = (\d+) /)
+     return [m[1]+'/'+m[2],j+1]
+    }))
+    const rows=[],expected=new Map()
+    let count=0
+    for(const [p,g] of grouped)for(const r of g){
+     const id=itemKey(r),v=projected.get(id),order=changed.get(id)
+     if(order)count++
+     expected.set(id,{key:r.key,vals:v})
+     rows.push('NF '+p.num+' · DOC '+r.COD_DOC+' · item '+r.COD_DOCIT+' · '+(order?'UPDATE DOCIT nº '+order:'Sem alteração no item')+' · Base '+fmt(v[1])+' · ICMS '+fmt(v[2])+' · Isentas '+fmt(v[3])+' · Outras '+fmt(v[4]))
+    }
+    post.expected(expected)
+    el('groupBatch').hidden=!rows.length
+    display('groupTitle','Itens agrupados · '+count+' com UPDATE · '+(rows.length-count)+' sem alteração')
+    el('groupQuery').value=''
+    el('groupQuery').oninput=()=>{
+     const term=el('groupQuery').value.trim().toLowerCase()
+     dialogList('groupItems',rows.filter(t=>t.toLowerCase().includes(term)))
+    }
+    el('groupQuery').oninput()
    }catch(e){error='Projeção não conciliada. '+e.message;display('closingInfo',error)}
   }
   if(error&&!audit){
@@ -391,8 +434,9 @@ if(admin){
  }
  function populate(){
   manual={};sources={}
+  detail=movement==='E'?detailed(snapshot.result,xml,modules.review.money):{result:snapshot.result,errors:[],eligible:[],exact:[]}
   for(;;){
-   report=make({...snapshot,manual})
+   report=make({...snapshot,result:detail.result,manual})
    const start=Object.keys(manual).length
    for(const f of report.forms)if(!manual[f.id])resolve(f)
    if(Object.keys(manual).length===start)break
@@ -403,16 +447,23 @@ if(admin){
   partial=!!(blocked||missing)
   display('devCounts',(partial?'LOTE PARCIAL · ':skip.length?'ESCOPO DO PDF · ':'')+items.length+' UPDATE DOCIT · '+headers.length+' UPDATE DOC · '+unchanged+' sem alteração · '+skip.length+' documentos excluídos · '+missing+' lançamentos sem vínculo no sistema')
   const resolved=forms.filter(f=>manual[f.id])
-  el('resolution').hidden=!resolved.length
-  display('sourceInfo',resolved.length+' grupos calculados automaticamente · '+resolved.filter(f=>sources[f.id].startsWith('estimativa')).length+' por volume. O PDF confirma a soma do grupo. A divisão estimada pode diferir do XML.')
-  dialogList('resolved',resolved.map(f=>'NF '+f.p.num+' · '+sources[f.id]))
+  el('resolution').hidden=!resolved.length&&!detail.exact.length
+  display('sourceInfo',(detail.exact.length+resolved.length)+' grupos calculados automaticamente · '+resolved.filter(f=>sources[f.id].startsWith('estimativa')).length+' por volume. O PDF confirma a soma do grupo. A divisão estimada pode diferir do XML.')
+  dialogList('resolved',detail.exact.concat(resolved.map(f=>'NF '+f.p.num+' · '+sources[f.id])))
   display('devSelected','Documentos incluídos ('+notes.length+')')
   dialogList('devList',notes)
   el('exceptions').hidden=!skip.length&&!missing
   display('skipTitle','Fora do SQL · '+skip.length+' documentos do sistema · '+missing+' lançamentos do PDF sem vínculo')
-  dialogList('skips',[...skip,...snapshot.result.missing.map(x=>'PDF pág. '+x.page+' · '+x.type+' '+x.num+' · CFOP '+x.cf)])
-  el('allocBox').hidden=!blocked&&!missing&&!forms.length
-  el('xmlZone').hidden=movement!=='E'||!forms.length
+  const serviceRows=movement==='E'?classify(snapshot.result,ok).outside:[]
+  const reason=msg=>{
+   const n=msg.match(/^Doc\. (\d+) · Sem vínculo único/ )?.[1]
+   const matches=serviceRows.filter(x=>x.r.num===n)
+   if(!n||!matches.length||snapshot.data.some(r=>r.num===n&&!matches.some(x=>x.r===r||itemKey(x.r)===itemKey(r))))return msg
+   return 'Doc. '+n+' · CFOP '+[...new Set(matches.map(x=>x.r.CFOP_DOCIT))].join(', ')+' · Serviço fora do relatório de ICMS. Valores mantidos.'
+  }
+  dialogList('skips',[...skip.map(reason),...snapshot.result.missing.map(x=>'PDF pág. '+x.page+' · '+x.type+' '+x.num+' · CFOP '+x.cf)])
+  el('allocBox').hidden=!blocked&&!missing&&!forms.length&&!detail.eligible.length
+  el('xmlZone').hidden=movement!=='E'||!detail.eligible.length
   el('pendingDetails').hidden=!pending.length
   el('pendingInfo').hidden=!blocked&&!missing
   display('pendingInfo',blocked+' documento(s) com pendência e '+missing+' lançamento(s) do PDF sem vínculo. O SQL exclui a nota inteira quando não consegue identificar a divisão por item. Consulte também Fora do SQL.')
@@ -435,7 +486,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.9'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.10'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false
@@ -448,7 +499,7 @@ if(admin){
   el('devTab').disabled=el('devCopy').disabled=el('devDownload').disabled=true
   el('devSQL').value=''
   display('xmlState','Lendo XMLs no navegador…')
-  const next=new Map(),keys=new Set(report.forms.map(f=>f.group[0].key))
+  const next=new Map(),keys=new Set(detail.eligible)
   let rejected=0
   for(const file of files){
    try{

@@ -33,7 +33,7 @@ export function monthly(pages){
  return map
 }
 // Projeta apenas as atribuições constantes que o módulo gera. Nenhum SQL é executado no navegador.
-export function closing(snapshot,report,lines,pages,money,fmt){
+export function closing(snapshot,report,lines,pages,money,fmt,projectedItems){
  const summary=monthly(pages),docs=new Map(),items=new Map(),raw=new Map(),groups=new Map()
  const rowId=r=>r.COD_DOC+'/'+r.COD_DOCIT
  for(const r of snapshot.data){
@@ -74,6 +74,7 @@ export function closing(snapshot,report,lines,pages,money,fmt){
    check(!seen.has(id)&&r.CFOP_DOCIT===p.cf,label+' · item repetido ou CFOP divergente.')
    seen.add(id)
    const v=[0,...vals(r,'DOCIT')]
+   projectedItems?.set(id,v)
    projected=add(projected,v);put(heads,r.COD_DOC,v)
   }
   compare(projected,[p.op,p.bc,p.tax,p.ex,p.other],label)

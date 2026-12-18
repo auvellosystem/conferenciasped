@@ -20,3 +20,8 @@
 #post [role=status]{overflow-wrap:anywhere}
 #post button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:560px){#post .step{padding:12px}#post button{width:100%;white-space:normal;height:auto}}
+#groupPanel,#servicePanel{border-radius:10px;padding:12px 16px;background:#f0f6ff;margin:12px auto;border:1px solid #d6e4f9}
+#servicePanel{background:#f6f7f9;border-color:#dfe4eb}
+#groupPanel summary,#servicePanel summary{font-weight:650;cursor:pointer}
+#groupList,#serviceList{max-height:265px;overflow:auto}
+#groupList p,#serviceList p,#groupItems p{font-size:14px;padding:9px 0;margin:0;border-top:1px solid #dae2eb;line-height:1.4}
