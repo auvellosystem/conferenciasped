@@ -1,3 +1,5 @@
+import {closing} from './closing.mjs?v=28'
+import {byVolume} from './fuel.mjs?v=28'
 export function start(modules,admin,loadDeveloper){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
@@ -40,7 +42,7 @@ const sql=()=>{
  if(!query)return ''
  const inbound=movement==='E'
  const extra=inbound?'D.BCICMSE_DOC, D.ICMSE_DOC, D.ISENTO_DOC, D.OUTROS_DOC, D.CANC_DOC, D.ENTSAID_DOC AS NF_ENTRADA':'D.BCICMS_DOC, D.ICMS_DOC'
- if(inbound)query=query.replaceAll('D.EMISS_DOC','D.ENTSAID_DOC').replace('I.*','I.COD_DOC, I.COD_DOCIT, I.NOM_DOCIT, I.CANC_DOCIT, I.CFOP_DOCIT, I.TOTAL_DOCIT, I.IPI_DOCIT, I.ICMSDESO_DOCIT, I.VRDESC_DOCIT, I.CSTICMSE_DOCIT, I.BCICMSE_DOCIT, I.ALIQICMSE_DOCIT, I.ICMSE_DOCIT, I.ISENTO_DOCIT, I.OUTROS_DOCIT')
+ if(inbound)query=query.replaceAll('D.EMISS_DOC','D.ENTSAID_DOC').replace('I.*','I.COD_DOC, I.COD_DOCIT, I.NOM_DOCIT, I.CANC_DOCIT, I.CFOP_DOCIT, I.TOTAL_DOCIT, I.IPI_DOCIT, I.ICMSDESO_DOCIT, I.ICMSMONORET_DOCIT, I.QTDE_DOCIT, I.UN_DOCIT, I.VRDESC_DOCIT, I.CSTICMSE_DOCIT, I.BCICMSE_DOCIT, I.ALIQICMSE_DOCIT, I.ICMSE_DOCIT, I.ISENTO_DOCIT, I.OUTROS_DOCIT')
  return query.replace('D.NUM_DOC AS NF_NUMERO',extra+", (SELECT COUNT(*) FROM DOCIT J WHERE J.COD_DOC = D.COD_DOC AND J.CANC_DOCIT = 'N') AS NF_ITENS, D.NUM_DOC AS NF_NUMERO")
 }
 const period=()=>el('year').value+'-'+el('month').value.padStart(2,'0')
@@ -93,7 +95,7 @@ function ingest(){
 el('data').oninput=()=>{clearTimeout(wait);parsed=null;run();wait=setTimeout(ingest,220)}
 el('clearData').onclick=()=>{el('data').value='';ingest()}
 let active=0,marks=[],original=[],rows=[],ok=[],bad=[],page=1,n=0,pdf,img,seq=0,renderId=0
-let keys,colors,fields,grand
+let keys,colors,fields,grand,pages=[]
 const entryHint=el('taxHint').textContent
 function configure(){
  const out=movement==='S'
@@ -162,14 +164,21 @@ function update(){
      for(const value of [p.type+' '+p.num,p.serie,p.dt.slice(-2),p.uf,p.cf,...[p.op,p.bc,p.pct,p.tax,p.ex,p.other].map(fmt),cancel?'Cancelado':'Ativo'])t.insertCell().textContent=value
     }
    }
-  }else ({ok,bad}=extract(rows,marks,true))
+  }else {
+   ;({ok,bad}=extract(rows,marks,true))
+   for(const p of ok)if(p.split&&p.cod==='1'){
+    p.bc=p.amount
+    p.other=p.portion
+    p.tax=p.paid+(p.credit3??0)
+   }
+  }
  }
  const types=['CT-e','NF-e'].map(type=>new Set(ok.filter(p=>p.type===type).map(p=>[p.cnpj,p.serie,p.num].join('/'))).size+' '+type).join(' • ')
  if(rows.length)status('feedback',missing.length?'Marque no PDF • '+missing.join(' • '):bad.length?'Revise as marcações. Linhas sem leitura segura • '+bad.slice(0,4).join(', '):movement==='S'?rows.length+' documentos • '+ok.length+' ativos ('+types+') • '+(rows.length-ok.length)+' cancelados • '+ok[0]?.dt.slice(0,7)+(grand?' • Totais conferem com o PDF':''):types+' • '+ok.length+' lançamentos lidos. Confira o alinhamento das cores.',!!bad.length)
  choose(active);run()
 }
 function clear(){
- status('detected','');grand=null;++seq;++renderId;pdf?.destroy();pdf=img=null;marks=[];rows=[];original=[];page=1;n=0;active=0;can.width=1
+ status('detected','');pages=[];grand=null;++seq;++renderId;pdf?.destroy();pdf=img=null;marks=[];rows=[];original=[];page=1;n=0;active=0;can.width=1
  el('viewer').hidden=el('undoMarks').hidden=el('clean').hidden=true;el('search').value='';el('feedback').textContent='';el('docName').textContent='Arraste o registro de entradas ou saídas aqui';update()
 }
 async function open(file){
@@ -187,6 +196,7 @@ async function open(file){
  let p=await doc.getPage(i),v=p.getViewport({scale:1}),text=await p.getTextContent()
  if(id!==seq)return
  const parts=text.items.filter(x=>x.str?.trim()).map(x=>[x.str,...v.convertToViewportPoint(...x.transform.slice(4)),x.width])
+ pages.push(parts.slice())
  const info=detectReport(parts)
  if(info.mov){
   if(auto&&(auto.mov!==info.mov||info.period&&auto.period&&info.period!==auto.period))throw Error('O arquivo mistura movimentos ou competências. Selecione um registro por vez.')
@@ -313,10 +323,13 @@ function summary(){
 }
 if(admin){
  const modal=el('devDialog'),display=(k,t)=>el(k).textContent=t
- let snapshot,make,report,manual={},generation=0
+ let snapshot,make,report,manual={},generation=0,partial=false,xml=new Map(),sources={}
  el('developer').hidden=false
  function resetDev(){
-  generation++;snapshot=make=report=null;manual={}
+  generation++;snapshot=make=report=null;manual={};sources={};partial=false;xml=new Map()
+  display('xmlState','');display('resolved','')
+  el('xmlFiles').value='';el('xmlFiles').disabled=false
+  el('devTab').disabled=false
   el('devSQL').value=''
   for(const k of ['allocRows','skips','devList'])el(k).replaceChildren()
   for(const k of ['allocBox','exceptions'])el(k).open=false
@@ -328,60 +341,79 @@ if(admin){
  modal.onclose=resetDev
  function preview(){
   const audit=el('devTab').value==='audit'
-  const lines=audit?report.audit:[...report.items,...report.headers]
-  el('devSQL').value=lines.join('\r\n')
-  const partial=!audit&&(report.forms.some(f=>!manual[f.id])||report.skip.some(x=>!x.includes('Sem vínculo único'))||report.missing)
-  el('devCopy').disabled=el('devDownload').disabled=!lines.length
-  if(partial){
+  let error=''
+  display('closingInfo','')
+  if(movement==='E'){
+   try{
+    if(partial)throw Error('Há pendências nos lançamentos do PDF. Consulte Fora do SQL.')
+    display('closingInfo',closing(snapshot,report,ok,pages,modules.review.money,fmt))
+   }catch(e){error='Projeção não conciliada. '+e.message;display('closingInfo',error)}
+  }
+  if(error&&!audit){
    el('devSQL').value=''
    el('devCopy').disabled=el('devDownload').disabled=true
-   display('devInfo','Lote incompleto. Resolva as pendências antes de copiar ou baixar os UPDATEs.')
+   display('devInfo','UPDATE indisponível. '+error)
    return
   }
-  display('devInfo',lines.length?lines.length+' comandos · Firebird Dialeto 1 · sem COMMIT':'Nenhuma alteração liberada. Confira os documentos fora do SQL.')
+  const lines=audit?report.audit:[...report.items,...report.headers]
+  el('devSQL').value=lines.join('\r\n')
+  el('devCopy').disabled=el('devDownload').disabled=!lines.length
+  display('devInfo',lines.length?(partial?'Lote parcial · ':'')+lines.length+' comandos · Firebird Dialeto 1 · sem COMMIT':report.skip.length||report.missing?'Nenhum comando para os documentos elegíveis. Veja os motivos em Fora do SQL.':'Os documentos conferidos já estão atualizados.')
  }
  function dialogList(id,rows){
   el(id).replaceChildren(...rows.map(t=>node('p',t)))
  }
+ function resolve(f){
+  const {group:g,p}=f
+  if(movement!=='E'||p.type!=='NF-e'||p.bc||p.ex||p.pct||!p.tax||p.other!==p.op||g.reduce((v,i)=>v+i.n.TOTAL_DOCIT,0)!==p.op)return
+  const key=g[0].key,items=xml.get(key)
+  const valid=values=>values.every((v,j)=>Number.isSafeInteger(v)&&v>=0&&v<=g[j].n.TOTAL_DOCIT)&&values.reduce((n,x)=>n+x,0)===p.tax
+  const db=g.map(i=>/^\d+(?:[.,]\d{1,2}0*)?$/.test(i.ICMSMONORET_DOCIT||'')?modules.review.money(i.ICMSMONORET_DOCIT):null)
+  let values=db,source='SELECT'
+  if(xml.has(key)){
+   if(!items||items.size!==+g[0].NF_ITENS)return
+   const rows=g.map(i=>items.get(+i.COD_DOCIT))
+   if(rows.some((r,j)=>!r||r.total!==g[j].n.TOTAL_DOCIT))return
+   values=rows.map(r=>r.credit);source='XML'
+   if(db.some((v,j)=>v>0&&v!==values[j]))return
+  }
+  if(!items&&!valid(db)&&db.every(v=>v===null||v===0)&&g.every(i=>!i.ICMSMONORET_DOCIT||/^(?:0+(?:[.,]0+)?|null|<null>|\(null\))$/i.test(i.ICMSMONORET_DOCIT))){
+   const estimate=byVolume(p,g)
+   if(!estimate)return
+   values=estimate.values;source=estimate.source
+  }
+  if(!valid(values))return
+  manual[f.id]=g.map((i,j)=>['0',fmt(values[j]),'0',fmt(i.n.TOTAL_DOCIT)])
+  sources[f.id]=source
+ }
  function populate(){
-  report=make({...snapshot,manual})
+  manual={};sources={}
+  for(;;){
+   report=make({...snapshot,manual})
+   const start=Object.keys(manual).length
+   for(const f of report.forms)if(!manual[f.id])resolve(f)
+   if(Object.keys(manual).length===start)break
+  }
   const {items,headers,notes,skip,forms,unchanged,missing}=report
-  display('devCounts',(forms.some(f=>!manual[f.id])?'PENDÊNCIAS DE RATEIO · ':'')+items.length+' UPDATE DOCIT  ·  '+headers.length+' UPDATE DOC  ·  '+unchanged+' sem alteração')
+  const pending=forms.filter(f=>!manual[f.id])
+  const blocked=skip.filter(x=>!x.includes('Sem vínculo único')).length
+  partial=!!(blocked||missing)
+  display('devCounts',(partial?'LOTE PARCIAL · ':skip.length?'ESCOPO DO PDF · ':'')+items.length+' UPDATE DOCIT · '+headers.length+' UPDATE DOC · '+unchanged+' sem alteração · '+skip.length+' documentos excluídos · '+missing+' lançamentos sem vínculo no sistema')
+  const resolved=forms.filter(f=>manual[f.id])
+  el('resolution').hidden=!resolved.length
+  display('sourceInfo',resolved.length+' grupos calculados automaticamente · '+resolved.filter(f=>sources[f.id].startsWith('estimativa')).length+' por volume. O PDF confirma a soma do grupo. A divisão estimada pode diferir do XML.')
+  dialogList('resolved',resolved.map(f=>'NF '+f.p.num+' · '+sources[f.id]))
   display('devSelected','Documentos incluídos ('+notes.length+')')
   dialogList('devList',notes)
   el('exceptions').hidden=!skip.length&&!missing
   display('skipTitle','Fora do SQL · '+skip.length+' documentos do sistema · '+missing+' lançamentos do PDF sem vínculo')
   dialogList('skips',[...skip,...snapshot.result.missing.map(x=>'PDF pág. '+x.page+' · '+x.type+' '+x.num+' · CFOP '+x.cf)])
-  el('allocBox').hidden=!forms.length
-  el('allocRows').replaceChildren()
-  for(const {id,p,group,target} of forms){
-   const block=node('section',''),table=document.createElement('table')
-   block.append(node('strong',p.type+' '+p.num+' · CFOP '+p.cf+' · operação R$ '+fmt(p.op)))
-   let title=table.insertRow()
-   for(const label of ['Item / total','Base','ICMS','Isentas','Outras'])title.insertCell().textContent=label
-   group.forEach((i,j)=>{
-    const row=table.insertRow()
-    row.insertCell().textContent=i.COD_DOCIT+' / '+fmt(i.n.TOTAL_DOCIT)
-    target.forEach((v,k)=>{
-     const inp=document.createElement('input')
-     inp.inputMode='decimal'
-     inp.setAttribute('aria-label','Item '+i.COD_DOCIT+' '+title.cells[k+1].textContent)
-     inp.value=manual[id]?.[j][k]??(v===0?'0,00':'')
-     inp.oninput=()=>{
-      if(!manual[id])manual[id]=group.map(()=>target.map(n=>n===0?'0,00':''))
-      manual[id][j][k]=inp.value
-      el('devCopy').disabled=el('devDownload').disabled=el('devTab').disabled=true
-      el('devSQL').value=''
-      display('devInfo','Valide os valores para atualizar o arquivo.')
-     }
-     row.insertCell().append(inp)
-    })
-   })
-   const last=table.insertRow()
-   for(const v of ['PDF',...target.map(fmt)])last.insertCell().textContent=v
-   block.append(table, node('small',notes.some(n=>n.includes(' DOC '+group[0].COD_DOC+' ·'))?'Incluído no SQL':'Fora do SQL até validação da nota'))
-   el('allocRows').append(block)
-  }
+  el('allocBox').hidden=!blocked&&!missing&&!forms.length
+  el('xmlZone').hidden=movement!=='E'||!forms.length
+  el('pendingDetails').hidden=!pending.length
+  el('pendingInfo').hidden=!blocked&&!missing
+  display('pendingInfo',blocked+' documento(s) com pendência e '+missing+' lançamento(s) do PDF sem vínculo. O SQL exclui a nota inteira quando não consegue identificar a divisão por item. Consulte também Fora do SQL.')
+  dialogList('allocRows',pending.map(f=>'NF '+f.p.num+' · CFOP '+f.p.cf+' · '+f.group.length+' itens · ICMS do grupo R$ '+fmt(f.p.tax)+' · valores individuais ausentes ou incompatíveis.'))
   el('devTab').disabled=false
   preview()
  }
@@ -399,58 +431,72 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label)
+   display('devState',label+' · v2.8'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false
   }catch{display('devState','Não foi possível abrir o gerador. Verifique o acesso de administrador e o script 06_developer.sql no Supabase.')}
  }
- const upload=document.createElement('input')
- upload.type='file';upload.accept='.json'
- const wrap=node('label','Importar divisão conferida por item (.json)')
- wrap.append(upload)
- el('allocBox').insertBefore(wrap,el('allocRows'))
- upload.onchange=async()=>{
-  const file=upload.files[0],version=generation
-  upload.value=''
-  if(!file)return
-  try{
-   const src=JSON.parse(await file.text())
-   if(version!==generation||!snapshot)return
-   if(movement!=='E'||src.period!==snapshot.period||String(src.company)!==snapshot.company||!Array.isArray(src.groups))throw Error()
-   const staged={}
-   for(const f of report.forms){
-    const first=f.group[0],match=src.groups.find(x=>x.key===first.key&&x.cf===f.p.cf)
-    if(!match)continue
-    if(match.items.length!==f.group.length||match.credit!==f.p.tax||match.op!==f.p.op||f.p.bc||f.p.ex||f.p.other!==f.p.op)throw Error()
-    const lines=f.group.map(i=>{
-     const row=match.items.find(x=>x.item===i.COD_DOCIT&&x.doc===i.COD_DOC)
-     if(!row||row.total!==i.n.TOTAL_DOCIT||!Number.isSafeInteger(row.credit)||row.credit<0||row.credit>row.total)throw Error()
-     return ['0',fmt(row.credit),'0',fmt(row.total)]
-    })
-    if(lines.reduce((n,l)=>n+modules.review.money(l[1]),0)!==f.p.tax)throw Error()
-    staged[f.id]=lines
-   }
-   const count=Object.keys(staged).length
-   if(!count)throw Error()
-   Object.assign(manual,staged)
-   populate()
-   display('devInfo',count+' grupos importados. Confira os valores antes de baixar o SQL.')
-  }catch{display('devInfo','Arquivo incompatível ou sem correspondências. Confira chave, documento, item e totais.')}
+ el('xmlFiles').onchange=async e=>{
+  const files=Array.from(e.target.files),version=generation
+  if(!snapshot||!files.length)return
+  e.target.value='';e.target.disabled=true
+  el('devTab').disabled=el('devCopy').disabled=el('devDownload').disabled=true
+  el('devSQL').value=''
+  display('xmlState','Lendo XMLs no navegador…')
+  const next=new Map(),keys=new Set(report.forms.map(f=>f.group[0].key))
+  let rejected=0
+  for(const file of files){
+   try{
+    if(file.size>12000000)throw Error()
+    const parsed=readInvoice(await file.text())
+    if(!keys.has(parsed.key))throw Error()
+    if(next.has(parsed.key)){next.set(parsed.key,null);throw Error()}
+    next.set(parsed.key,parsed.items)
+   }catch{rejected++}
+   if(version!==generation||!modal.open)return
+  }
+  xml=next;e.target.disabled=false
+  populate()
+  display('xmlState',files.length+' arquivo(s) lidos · '+rejected+' ignorado(s) ou repetido(s). Veja as notas identificadas e as pendências.')
  }
- el('recalc').onclick=populate
  el('devTab').onchange=preview
  el('devCopy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(el('devSQL').value);display('devInfo','SQL copiado.')}
+  try{await navigator.clipboard.writeText(el('devSQL').value);display('devInfo',partial?'SQL parcial copiado. Confira as exclusões.':'SQL copiado.')}
   catch{el('devSQL').select();display('devInfo','Pressione Ctrl + C para copiar.')}
  }
  el('devDownload').onclick=()=>{
   const link=document.createElement('a')
-  link.download=[el('devTab').value,movement==='E'?'Entradas':'Saidas',period(),params()[2]].join('_')+'.sql'
+  link.download=[partial?'PARCIAL':'PDF',el('devTab').value,movement==='E'?'Entradas':'Saidas',period(),params()[2]].join('_')+'.sql'
   link.href=URL.createObjectURL(new Blob([el('devSQL').value+'\r\n'],{type:'text/plain'}))
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)
  }
 }
 
 return summary
+}
+function readInvoice(text){
+ const check=b=>{if(!b)throw Error('XML incompatível')}
+ check(!/<!DOCTYPE|<!ENTITY/i.test(text))
+ const dom=new DOMParser().parseFromString(text,'application/xml')
+ const ns='http://www.portalfiscal.inf.br/nfe'
+ const many=(e,tag)=>Array.from(e.children).filter(x=>x.localName===tag&&x.namespaceURI===ns)
+ const one=(e,tag)=>{const a=many(e,tag);check(a.length===1);return a[0]}
+ const val=(e,t)=>one(e,t).textContent.trim()
+ const cents=s=>{check(/^\d{1,13}(\.\d{1,2})?$/.test(s));return Math.round(Number(s)*100)}
+ const root=one(dom,'nfeProc'),inf=one(one(root,'NFe'),'infNFe'),prot=one(one(root,'protNFe'),'infProt')
+ const key=val(prot,'chNFe')
+ check(/^\d{44}$/.test(key)&&key.slice(20,22)==='55'&&inf.getAttribute('Id')==='NFe'+key&&['100','150'].includes(val(prot,'cStat')))
+ const items=new Map()
+ for(const det of many(inf,'det')){
+  const n=Number(det.getAttribute('nItem')),prod=one(det,'prod')
+  check(Number.isInteger(n)&&n>0&&!items.has(n))
+  const icms=one(one(det,'imposto'),'ICMS')
+  const ret=icms.getElementsByTagNameNS(ns,'vICMSMonoRet')
+  check(ret.length<=1)
+  const credit=ret.length?cents(ret[0].textContent.trim()):0
+  items.set(n,{total:cents(val(prod,'vProd')),credit})
+ }
+ check(items.size)
+ return {key,items}
 }

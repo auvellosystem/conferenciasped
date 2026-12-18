@@ -32,10 +32,16 @@
 <p id="devState" role="status"></p>
 <div id="devContent" hidden>
 <p id="devRule"></p>
-<div id="devCounts"></div>
+<div id="devCounts"></div><p id="closingInfo" role="status" style="line-height:1.6;font-weight:600"></p>
 <details><summary id="devSelected"></summary><div id="devList"></div></details>
 <details id="exceptions"><summary id="skipTitle"></summary><div id="skips"></div></details>
-<details id="allocBox"><summary>Revisar valores por item</summary><p>Transcreva os valores confirmados pelo XML ou pela contabilidade, incluindo zeros. Confira a soma de cada coluna. O total comercial do item será preservado.</p><div id="allocRows"></div><button id="recalc">Validar e recalcular</button></details>
+<section id="allocBox">
+<p id="pendingInfo" role="status" style="background:#fff3d4;color:#764100;padding:12px;border-radius:8px"></p>
+<div id="xmlZone"><label>Complementar com XMLs de NF-e (opcional) <input id="xmlFiles" type="file" multiple accept=".xml"></label>
+<small>Leitura local. O site compara chave, número do item, valor do produto e soma do ICMS monofásico retido com o PDF. Selecione os arquivos juntos.</small></div>
+<p id="xmlState" role="status"></p>
+<details id="pendingDetails"><summary>Ver pendências por nota</summary><div id="allocRows"></div></details></section>
+<section id="resolution"><p id="sourceInfo" style="color:#784303;background:#fff4db;padding:12px;border-radius:8px"></p><details><summary>Ver cálculos por item</summary><div id="resolved"></div></details></section>
 <div class="bar"><label>Arquivo<select id="devTab"><option value="updates">UPDATE · itens e notas</option><option value="audit">SELECT · conferir antes e depois</option></select></label><button id="devCopy">Copiar SQL</button><button class="primary" id="devDownload">Baixar .sql</button></div>
 <textarea readonly spellcheck="false" id="devSQL" aria-label="Prévia SQL"></textarea>
 <p>O arquivo inclui todos os documentos elegíveis da conferência, mesmo com a busca filtrada. Faça backup e teste em uma cópia, sem commit automático. Cada UPDATE deve afetar uma linha. Se algum falhar, use Rollback e refaça a conferência.</p>
@@ -112,4 +118,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js?v=23"></script></body></html>
+</div><script type="module" src="access.js?v=28"></script></body></html>
