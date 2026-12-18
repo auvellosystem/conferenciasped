@@ -1,18 +1,22 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
+<html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
 <link rel="stylesheet" href="studio.css"></head>
 <body>
+<div id="gate">
+<div class="intro"><div class="logo"><svg viewBox="0 0 44 40" width="42"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
+<div><span>CONFERÊNCIA FISCAL</span><h1>Confira entradas e saídas em um só lugar.</h1><p>Compare as notas do sistema com os registros da contabilidade. Seus arquivos ficam no navegador.</p></div>
+<small>NF-e &nbsp; / &nbsp; CT-e &nbsp; / &nbsp; ICMS</small></div>
+<div class="auth"><div>
+<span>ÁREA RESTRITA</span><h1>Entrar no Auvello</h1>
+<p>Use o e-mail autorizado pelo administrador para receber um código de acesso.</p>
+<form id="sendCode"><label>E-mail<input id="email" type="email" placeholder="voce@empresa.com.br" autocomplete="email" required></label><button class="primary">Receber código</button></form>
+<form id="verify" hidden><label>Código recebido por e-mail<input id="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
+<button class="primary">Entrar</button><button type="button" id="again">Trocar e-mail ou reenviar</button></form>
+<p id="loginMsg" role="status"></p>
+</div></div></div>
+<div id="app" hidden>
 <dialog id="profile" aria-labelledby="accountTitle">
 <div class="bar"><h2 id="accountTitle">Minha conta</h2><button id="closeAccount" aria-label="Fechar">×</button></div>
-<form id="sendCode">
-<p>Entre ou crie sua conta para guardar resumos das conferências. Você também pode continuar sem entrar.</p>
-<label>E-mail<input id="email" type="email" autocomplete="email" required></label>
-<button class="primary">Enviar código</button>
-</form>
-<form id="verify" hidden>
-<label>Código recebido por e-mail<input id="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"></label>
-<div class="bar"><button class="primary">Entrar</button><button type="button" id="again">Voltar</button></div>
-</form>
 <div id="signed" hidden>
 <p id="identity"></p><h3>Histórico privado</h3><p>Últimos 30 resumos. Apenas competência, movimento e contagens são salvos.</p>
 <div id="records"></div><button id="logout">Sair e limpar a tela</button>
@@ -21,11 +25,21 @@
 </dialog>
 <aside id="side"><div class="logo"><svg viewBox="0 0 44 40" width="40"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
 <p class="cap">MENU PRINCIPAL</p>
-<nav><a href="#home" id="homeLink"><i data-icon="home"></i>Home</a><a href="#conferencia" id="reviewLink"><i data-icon="list"></i>Conferência Item a Item</a></nav>
-<button id="account" hidden>Minha conta</button><div class="privacy"><i data-icon="lock"></i><div><strong>Processamento local</strong><small>Os arquivos ficam no seu navegador.</small></div></div></aside>
+<nav><a href="#home" id="homeLink"><i data-icon="home"></i>Home</a><a href="#conferencia" id="reviewLink"><i data-icon="list"></i>Conferência Item a Item</a><a href="#admin" id="adminLink" hidden><i data-icon="lock"></i>Administrar acessos</a></nav>
+<button id="account" hidden>Minha conta</button><div id="validity"></div><button id="exit">Sair</button><div class="privacy"><i data-icon="lock"></i><div><strong>Processamento local</strong><small>Os arquivos ficam no seu navegador.</small></div></div></aside>
 <div id="shade" hidden></div>
 <main>
 <button id="mobile" aria-label="Abrir menu lateral"><i data-icon="menu"></i> Menu</button>
+<div id="adminPage" hidden>
+<header><div><h1>Administrar acessos</h1><p>Validade até o fim do dia escolhido no horário de Brasília.</p></div><button id="newUser" class="primary">+ Cadastrar pessoa</button></header>
+<div id="stats"></div>
+<section><div class="bar"><h2>Pessoas cadastradas</h2><input type="search" id="find" placeholder="Buscar por nome ou e-mail" aria-label="Buscar pessoas"><button id="refresh">Atualizar</button></div>
+<p id="adminMsg" role="status"></p><div id="members"></div></section>
+<dialog id="edit"><div class="bar"><h2 id="editTitle">Cadastrar pessoa</h2><button id="cancel">×</button></div>
+<form id="editForm"><label>Nome<input id="person" maxlength="100" required></label><label>E-mail de acesso<input id="address" type="email" maxlength="254" required></label>
+<label>Válido até<input id="until" type="date" max="9999-12-31" required></label>
+<div id="shortcuts"><button type="button" data-days="30">+30 dias</button><button type="button" data-days="90">+90 dias</button><button type="button" data-days="365">+365 dias</button></div>
+<p id="editMsg" role="status"></p><button class="primary">Salvar acesso</button></form></dialog></div>
 <div id="home" hidden><h1>Home</h1></div>
 <div id="review">
 <header><div><h1>Conferência Item a Item</h1><p>Compare os itens do sistema com o registro de <span id="kind">entradas</span> da contabilidade.</p></div><span class="pill"><i data-icon="eye"></i>Somente leitura</span></header>
@@ -73,4 +87,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-<script type="module" src="studio.mjs?v=cte3"></script><script type="module" src="account.js"></script></body></html>
+</div><script type="module" src="access.js"></script></body></html>

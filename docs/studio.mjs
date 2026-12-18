@@ -1,6 +1,7 @@
-import {selectSQL,parse,compare,fmt,names} from './review.mjs?v=cte3'
-import {detectReport,saidas,decode,defaults,labels,targets,palette} from './saidas.mjs?v=nov2'
-import {keys as inboundKeys,colors as inboundColors,fields as inboundFields,extract,lines} from './extract.mjs'
+export function start(modules,admin){
+const {selectSQL,parse,compare,fmt,names}=modules.review
+const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
+const {keys:inboundKeys,colors:inboundColors,fields:inboundFields,extract,lines}=modules.extract
 const icons={
  home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
  list:'M9 4H20V21H4V4H8M8 2H16V6H8Z M8 11L10 13L15 9 M8 17H16',
@@ -18,9 +19,9 @@ const node=(tag,text)=>{let e=document.createElement(tag);e.textContent=text;ret
 function menu(show){el('side').classList.toggle('open',show);el('shade').hidden=!show}
 function route(){
  const home=location.hash==='#home'
- el('home').hidden=!home;el('review').hidden=home
+ el('home').hidden=!home;const managing=admin&&location.hash==='#admin';el('adminPage').hidden=!managing;el('review').hidden=home||managing;el('adminLink').classList.toggle('on',managing)
  for(const id of ['homeLink','reviewLink']){
-  const on=(id==='homeLink')===home
+  const on=!managing&&(id==='homeLink')===home
   el(id).classList.toggle('on',on);el(id).setAttribute('aria-current',on?'page':'false')
  }
  menu(false)
@@ -290,7 +291,9 @@ function show(){
 el('search').oninput=show;el('cst').onchange=run
 update()
 
-export function summary(){
+function summary(){
  if(!result||source!==params().join('/'))return null
  return {period:period(),movement,matched:result.good.length,pending:result.attention.length,missing:result.missing.length}
+}
+return summary
 }
