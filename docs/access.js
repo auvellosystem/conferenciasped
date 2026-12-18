@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs'
+import {start} from './studio.mjs?v=21'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 const table='/rest/v1/auvello_reports'
@@ -77,7 +77,12 @@ action('verify','loginMsg',async()=>{
    try{modules[k]=await import(uri)}finally{URL.revokeObjectURL(uri)}
   }
   window.cloudReady=true
-  summary=start(modules,me.admin)
+  summary=start(modules,me.admin,async()=>{
+   if(!me.admin||!await validate()||!me.admin)throw Error('Acesso restrito.')
+   const source=await rpc('developer')
+   const uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+   try{return (await import(uri)).generate}finally{URL.revokeObjectURL(uri)}
+  })
  }catch{session=null;me=null;throw Error('Falha ao abrir o sistema. Confira a instalação do banco e solicite outro código.')}
  el('otp').value=''
  el('gate').hidden=true;el('app').hidden=false;el('account').hidden=false

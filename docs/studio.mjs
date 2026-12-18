@@ -1,4 +1,4 @@
-export function start(modules,admin){
+export function start(modules,admin,loadDeveloper){
 const {selectSQL,parse,compare,fmt,names}=modules.review
 const {detectReport,saidas,decode,defaults,labels,targets,palette}=modules.saidas
 const {keys:inboundKeys,colors:inboundColors,fields:inboundFields,extract,lines}=modules.extract
@@ -35,7 +35,14 @@ const prev=new Date();prev.setDate(1);prev.setMonth(prev.getMonth()-1)
 el('month').value=prev.getMonth()+1;el('year').value=prev.getFullYear()
 let movement="E"
 const params=()=>[el('year').value,el('month').value,el('company').value.trim(),movement]
-const sql=()=>selectSQL(...params())
+const sql=()=>{
+ let query=selectSQL(...params())
+ if(!query)return ''
+ const inbound=movement==='E'
+ const extra=inbound?'D.BCICMSE_DOC, D.ICMSE_DOC, D.ISENTO_DOC, D.OUTROS_DOC, D.CANC_DOC, D.ENTSAID_DOC AS NF_ENTRADA':'D.BCICMS_DOC, D.ICMS_DOC'
+ if(inbound)query=query.replaceAll('D.EMISS_DOC','D.ENTSAID_DOC').replace('I.*','I.COD_DOC, I.COD_DOCIT, I.NOM_DOCIT, I.CANC_DOCIT, I.CFOP_DOCIT, I.TOTAL_DOCIT, I.IPI_DOCIT, I.VRDESC_DOCIT, I.CSTICMSE_DOCIT, I.BCICMSE_DOCIT, I.ALIQICMSE_DOCIT, I.ICMSE_DOCIT, I.ISENTO_DOCIT, I.OUTROS_DOCIT')
+ return query.replace('D.NUM_DOC AS NF_NUMERO',extra+", (SELECT COUNT(*) FROM DOCIT J WHERE J.COD_DOC = D.COD_DOC AND J.CANC_DOCIT = 'N') AS NF_ITENS, D.NUM_DOC AS NF_NUMERO")
+}
 const period=()=>el('year').value+'-'+el('month').value.padStart(2,'0')
 const status=(id,msg,err=false)=>{el(id).textContent=msg;el(id).classList.toggle('err',err)}
 let result=null,parsed=null,source='',wait
@@ -244,6 +251,7 @@ el('pdfDrop').ondragleave=()=>el('pdfDrop').classList.remove('over')
 el('pdfDrop').ondrop=e=>{e.preventDefault();el('pdfDrop').ondragleave();return open(e.dataTransfer.files[0])}
 el('backPage').onclick=()=>go(page-1);el('forwardPage').onclick=()=>go(page+1)
 function run(){
+ if(el("devDialog").open)el("devDialog").close()
  el("saveBar").hidden=true
  result=null
  if(ok.length&&!bad.length&&!parsed)status('summary','PDF lido. Cole o resultado do SELECT da mesma empresa e competência para comparar os itens.')
@@ -295,5 +303,106 @@ function summary(){
  if(!result||source!==params().join('/'))return null
  return {period:period(),movement,matched:result.good.length,pending:result.attention.length,missing:result.missing.length}
 }
+if(admin){
+ const modal=el('devDialog'),display=(k,t)=>el(k).textContent=t
+ let snapshot,make,report,manual={},generation=0
+ el('developer').hidden=false
+ function resetDev(){
+  generation++;snapshot=make=report=null;manual={}
+  el('devSQL').value=''
+  for(const k of ['allocRows','skips','devList'])el(k).replaceChildren()
+  for(const k of ['allocBox','exceptions'])el(k).open=false
+  el('devContent').hidden=true
+  el('devTab').value='updates'
+  display('devInfo','')
+ }
+ el('devClose').onclick=()=>modal.close()
+ modal.onclose=resetDev
+ function preview(){
+  const audit=el('devTab').value==='audit'
+  const lines=audit?report.audit:[...report.items,...report.headers]
+  el('devSQL').value=lines.join('\r\n')
+  el('devCopy').disabled=el('devDownload').disabled=!lines.length
+  display('devInfo',lines.length?lines.length+' comandos · Firebird Dialeto 1 · sem COMMIT':'Nenhuma alteração liberada. Confira os documentos fora do SQL.')
+ }
+ function dialogList(id,rows){
+  el(id).replaceChildren(...rows.map(t=>node('p',t)))
+ }
+ function populate(){
+  report=make({...snapshot,manual})
+  const {items,headers,notes,skip,forms,unchanged,missing}=report
+  display('devCounts',items.length+' UPDATE DOCIT  ·  '+headers.length+' UPDATE DOC  ·  '+unchanged+' sem alteração')
+  display('devSelected','Documentos incluídos ('+notes.length+')')
+  dialogList('devList',notes)
+  el('exceptions').hidden=!skip.length&&!missing
+  display('skipTitle','Fora do SQL · '+skip.length+' documentos do sistema · '+missing+' lançamentos do PDF sem vínculo')
+  dialogList('skips',[...skip,...snapshot.result.missing.map(x=>'PDF pág. '+x.page+' · '+x.type+' '+x.num+' · CFOP '+x.cf)])
+  el('allocBox').hidden=!forms.length
+  el('allocRows').replaceChildren()
+  for(const {id,p,group,target} of forms){
+   const block=node('section',''),table=document.createElement('table')
+   block.append(node('strong',p.type+' '+p.num+' · CFOP '+p.cf+' · operação R$ '+fmt(p.op)))
+   let title=table.insertRow()
+   for(const label of ['Item / total','Base','ICMS','Isentas','Outras'])title.insertCell().textContent=label
+   group.forEach((i,j)=>{
+    const row=table.insertRow()
+    row.insertCell().textContent=i.COD_DOCIT+' / '+fmt(i.n.TOTAL_DOCIT)
+    target.forEach((v,k)=>{
+     const inp=document.createElement('input')
+     inp.inputMode='decimal'
+     inp.setAttribute('aria-label','Item '+i.COD_DOCIT+' '+title.cells[k+1].textContent)
+     inp.value=manual[id]?.[j][k]??(v===0?'0,00':'')
+     inp.oninput=()=>{
+      if(!manual[id])manual[id]=group.map(()=>target.map(n=>n===0?'0,00':''))
+      manual[id][j][k]=inp.value
+      el('devCopy').disabled=el('devDownload').disabled=el('devTab').disabled=true
+      el('devSQL').value=''
+      display('devInfo','Valide os valores para atualizar o arquivo.')
+     }
+     row.insertCell().append(inp)
+    })
+   })
+   const last=table.insertRow()
+   for(const v of ['PDF',...target.map(fmt)])last.insertCell().textContent=v
+   block.append(table, node('small',notes.some(n=>n.includes(' DOC '+group[0].COD_DOC+' ·'))?'Incluído no SQL':'Fora do SQL até validação da nota'))
+   el('allocRows').append(block)
+  }
+  el('devTab').disabled=false
+  preview()
+ }
+ el('developer').onclick=async()=>{
+  menu(false);resetDev()
+  const version=generation
+  modal.showModal()
+  const label=(movement==='E'?'Entrada':'Saída')+' · '+period()+' · Empresa '+params()[2]
+  if(!result||source!==params().join('/')){display('devState',label+' — Conclua a conferência com o SELECT e o PDF do mesmo movimento.');return}
+  if(parsed.data.some(r=>!r.NF_ITENS)){display('devState',label+' — Gere o novo SELECT da conferência e cole o resultado completo com NF_ITENS.');return}
+  display('devState',label+' · Verificando permissão…')
+  const ref=result
+  try{
+   const fn=await loadDeveloper()
+   if(!modal.open||version!==generation||ref!==result)return
+   make=fn
+   snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
+   display('devState',label)
+   display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
+   populate()
+   el('devContent').hidden=false
+  }catch{display('devState','Não foi possível abrir o gerador. Verifique o acesso de administrador e o script 03_developer.sql no Supabase.')}
+ }
+ el('recalc').onclick=populate
+ el('devTab').onchange=preview
+ el('devCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(el('devSQL').value);display('devInfo','SQL copiado.')}
+  catch{el('devSQL').select();display('devInfo','Pressione Ctrl + C para copiar.')}
+ }
+ el('devDownload').onclick=()=>{
+  const link=document.createElement('a')
+  link.download=[el('devTab').value,movement==='E'?'Entradas':'Saidas',period(),params()[2]].join('_')+'.sql'
+  link.href=URL.createObjectURL(new Blob([el('devSQL').value+'\r\n'],{type:'text/plain'}))
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)
+ }
+}
+
 return summary
 }

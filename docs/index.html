@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auvello • Conferência fiscal</title>
-<link rel="stylesheet" href="studio.css"></head>
+<link rel="stylesheet" href="studio.css?v=21"></head>
 <body>
 <div id="gate">
 <div class="intro"><div class="logo"><svg viewBox="0 0 44 40" width="42"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
@@ -15,6 +15,19 @@
 <p id="loginMsg" role="status"></p>
 </div></div></div>
 <div id="app" hidden>
+<dialog id="devDialog" aria-labelledby="devTitle">
+<div class="bar"><h2 id="devTitle">Ferramenta de Desenvolvedor</h2><button id="devClose" aria-label="Fechar">×</button></div>
+<p id="devState" role="status"></p>
+<div id="devContent" hidden>
+<p id="devRule"></p>
+<div id="devCounts"></div>
+<details><summary id="devSelected"></summary><div id="devList"></div></details>
+<details id="exceptions"><summary id="skipTitle"></summary><div id="skips"></div></details>
+<details id="allocBox"><summary>Revisar valores por item</summary><p>Transcreva os valores confirmados pelo XML ou pela contabilidade, incluindo zeros. Confira a soma de cada coluna. O total comercial do item será preservado.</p><div id="allocRows"></div><button id="recalc">Validar e recalcular</button></details>
+<div class="bar"><label>Arquivo<select id="devTab"><option value="updates">UPDATE · itens e notas</option><option value="audit">SELECT · conferir antes e depois</option></select></label><button id="devCopy">Copiar SQL</button><button class="primary" id="devDownload">Baixar .sql</button></div>
+<textarea readonly spellcheck="false" id="devSQL" aria-label="Prévia SQL"></textarea>
+<p>O arquivo inclui todos os documentos elegíveis da conferência, mesmo com a busca filtrada. Faça backup e teste em uma cópia, sem commit automático. Cada UPDATE deve afetar uma linha. Se algum falhar, use Rollback e refaça a conferência.</p>
+<small role="status" id="devInfo"></small></div></dialog>
 <dialog id="profile" aria-labelledby="accountTitle">
 <div class="bar"><h2 id="accountTitle">Minha conta</h2><button id="closeAccount" aria-label="Fechar">×</button></div>
 <div id="signed" hidden>
@@ -25,7 +38,7 @@
 </dialog>
 <aside id="side"><div class="logo"><svg viewBox="0 0 44 40" width="40"><path fill="#59dec1" d="M1 36 19 4h8L9 36Z"/><path fill="#fff" d="M15 36 29 11l14 25h-9l-5-10-5 10Z"/></svg>Auvello</div>
 <p class="cap">MENU PRINCIPAL</p>
-<nav><a href="#home" id="homeLink"><i data-icon="home"></i>Home</a><a href="#conferencia" id="reviewLink"><i data-icon="list"></i>Conferência Item a Item</a><a href="#admin" id="adminLink" hidden><i data-icon="lock"></i>Administrar acessos</a></nav>
+<nav><a href="#home" id="homeLink"><i data-icon="home"></i>Home</a><a href="#conferencia" id="reviewLink"><i data-icon="list"></i>Conferência Item a Item</a><button id="developer" hidden><i data-icon="code"></i>Ferramenta de Desenvolvedor</button><a href="#admin" id="adminLink" hidden><i data-icon="lock"></i>Administrar acessos</a></nav>
 <button id="account" hidden>Minha conta</button><div id="validity"></div><button id="exit">Sair</button><div class="privacy"><i data-icon="lock"></i><div><strong>Processamento local</strong><small>Os arquivos ficam no seu navegador.</small></div></div></aside>
 <div id="shade" hidden></div>
 <main>
@@ -56,7 +69,7 @@
 <div id="queryBox" hidden>
 <div class="bar"><strong>Consulta de leitura</strong><button id="copy"><i data-icon="copy"></i>Copiar código</button></div>
 <textarea id="sql" readonly aria-label="Código SELECT" rows="4"></textarea>
-<p class="hint">A consulta usa COD_DOC para ligar os itens da DOCIT à empresa, ao movimento, à emissão e à identificação da nota na DOC.</p>
+<p class="hint">A consulta usa COD_DOC para ligar os itens da DOCIT à empresa, ao movimento, à identificação da nota e ao período. Entradas por ENTSAID_DOC e saídas por EMISS_DOC.</p>
 </div><div id="msg" role="status"></div>
 </section>
 <section><div class="bar"><h2><span>2</span>Resultado do SELECT</h2><button id="clearData" class="subtle" hidden>Limpar dados</button></div>
@@ -87,4 +100,4 @@
 <section class="attention"><h3><i data-icon="alert"></i>Precisam de atenção <b id="nAttention">0</b></h3><div id="attention"></div></section>
 </div><details id="missing" hidden><summary id="missingTitle"></summary><div id="missingList"></div></details>
 </div></main>
-</div><script type="module" src="access.js"></script></body></html>
+</div><script type="module" src="access.js?v=21"></script></body></html>
