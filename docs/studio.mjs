@@ -368,7 +368,11 @@ if(admin){
   if(movement==='E'){
    try{
     if(detail.errors.length)throw Error(detail.errors.join(' · '))
-    if(partial)throw Error('Há pendências nos lançamentos do PDF. Consulte Fora do SQL.')
+    if(partial){
+     const motivos=report.skip.filter(x=>!x.includes('Sem vínculo único'))
+     if(report.missing)motivos.push(report.missing+' lançamento(s) do PDF sem vínculo.')
+     throw Error(motivos.slice(0,3).join(' · ')+' Consulte Fora do SQL.')
+    }
     const projected=new Map()
     display('closingInfo',closing(snapshot,report,ok,pages,modules.review.money,fmt,projected))
     const grouped=buckets(snapshot.result).sort(([a],[b])=>Number(!!(b.tax||b.split))-Number(!!(a.tax||a.split)))
@@ -411,6 +415,23 @@ if(admin){
  }
  function resolve(f){
   const {group:g,p}=f
+  // Em operações mistas, preserve as bases e créditos já conciliados.
+  // Só complete Outras se cada item fechar e todas as somas coincidirem.
+  if(movement==='E'&&p.type==='NF-e'&&g.length>1&&p.split&&p.cod==='1'&&
+     p.bc>0&&p.other>0&&p.ex===0&&p.pct>0&&p.bc+p.other===p.op){
+   const rows=[]
+   for(const r of g){
+    const n=r.n,b=n.BCICMSE_DOCIT,t=n.ICMSE_DOCIT,v=n.TOTAL_DOCIT
+    if(r.CFOP_DOCIT!==p.cf||n.ALIQICMSE_DOCIT!==p.pct||
+       ![v,b,t].every(Number.isSafeInteger)||v<=0||b<0||b>v||t<0||t>b||
+       (n.ISENTO_DOCIT??0)!==0||[r.IPI_DOCIT,r.ICMSDESO_DOCIT,r.VRDESC_DOCIT].some(x=>(modules.review.money(x)??0)!==0))return
+    rows.push([b,t,0,v-b])
+   }
+   if(![p.bc,p.tax,p.ex,p.other].every((target,j)=>rows.reduce((a,row)=>a+row[j],0)===target))return
+   manual[f.id]=rows.map(row=>row.map(v=>(v/100).toFixed(2)))
+   sources[f.id]='Outras por item = total menos base. Bases e créditos conferidos com o grupo.'
+   return
+  }
   if(movement!=='E'||p.type!=='NF-e'||p.bc||p.ex||p.pct||!p.tax||p.other!==p.op||g.reduce((v,i)=>v+i.n.TOTAL_DOCIT,0)!==p.op)return
   const key=g[0].key,items=xml.get(key)
   const valid=values=>values.every((v,j)=>Number.isSafeInteger(v)&&v>=0&&v<=g[j].n.TOTAL_DOCIT)&&values.reduce((n,x)=>n+x,0)===p.tax
@@ -486,7 +507,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.14'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.15'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false
