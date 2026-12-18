@@ -1,5 +1,5 @@
 import {url,key} from './config.js'
-import {start} from './studio.mjs?v=210'
+import {start} from './studio.mjs?v=214'
 const el=id=>document.getElementById(id)
 let session,me,summary,items=[],editing,checking=false
 
@@ -119,7 +119,8 @@ action('loginForm','loginMsg',async e=>{
   window.cloudReady=true
   summary=start(modules,me.admin,async()=>{
    if(!me.admin||!await validate()||!me.admin)throw Error('Acesso restrito.')
-   const {source}=await rpc('developer')
+   const {source: original}=await rpc('developer')
+   const source=adaptarPrecisao(original)
    const uri=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
    try{return (await import(uri)).generate}finally{URL.revokeObjectURL(uri)}
   })
@@ -239,3 +240,26 @@ action('editForm','editMsg',async()=>{
  el('find').value=''
  el('refresh').click()
 })
+
+// Compatibilidade com o gerador privado anterior à 2.13.
+// Apenas o valor original usado no WHERE pode ter mais de duas casas.
+// Mantém o cálculo de destino e os controles de acesso do gerador.
+function adaptarPrecisao(source){
+ const marcador='dec(cents(r[k]))'
+ if(!source.includes(marcador))return source
+ const origem=String.raw`
+function valorOriginal(r,k){
+ const bruto=String(r[k]).trim()
+ const valor=/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$/.test(bruto)
+   ?bruto.replaceAll('.','').replace(',','.'):bruto
+ const partes=/^(-?)(\d+)(?:\.(\d+))?$/.exec(valor)
+ const erro=k+(k.endsWith('_DOCIT')?' · item '+r.COD_DOCIT:'')+' · valor inválido ou fora da precisão suportada ('+bruto.slice(0,40)+')'
+ need(partes,erro)
+ const inteiro=partes[2].replace(/^0+(?=\d)/,'')
+ const fracao=(partes[3]||'').replace(/0+$/,'')
+ need(inteiro.length<=12&&fracao.length<=18&&inteiro.length+fracao.length<=18,erro)
+ return (inteiro==='0'&&!fracao?'':partes[1])+inteiro+'.'+fracao.padEnd(2,'0')
+}
+`
+ return source.replace(marcador,'valorOriginal(r,k)')+'\n'+origem
+}

@@ -486,7 +486,7 @@ if(admin){
    if(!modal.open||version!==generation||ref!==result)return
    make=fn
    snapshot={data:parsed.data,result,company:params()[2],period:period(),movement,cst:el('cst').checked}
-   display('devState',label+' · v2.10'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
+   display('devState',label+' · v2.14'+(movement==='E'&&parsed.data.some(i=>!('QTDE_DOCIT' in i)||!('UN_DOCIT' in i))?' · Gere o novo SELECT com quantidade e unidade para calcular por volume.':''))
    display('devRule',movement==='E'?'Entradas · ICMS creditado em ICMSE e valor da operação do código 3 em Outras. '+(snapshot.cst?'Contab será usado como CST de entrada. Confira antes de executar.':'CST preservado.'):'Saídas · NF-e por item e totais da DOC. CT-e somente no cabeçalho da DOC. CST preservado.')
    populate()
    el('devContent').hidden=false
